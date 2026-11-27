@@ -67,6 +67,26 @@ export function AdminConfig() {
           <label>Mensaje al reclamar una recompensa</label>
           <input className="input" value={cfg.claimMessage} onChange={(e) => set('claimMessage', e.target.value)} />
         </div>
+        <div className="field ev-admin-box">
+          <label className="check">
+            <input type="checkbox" checked={Boolean(cfg.eventActive)} onChange={(e) => set('eventActive', e.target.checked)} />
+            Evento especial «Se han robado a Coco» activo
+          </label>
+          <span className="muted" style={{ fontSize: '0.85rem' }}>
+            Mientras esté activo, al entrar sólo se puede jugar el evento hasta rescatar a Coco (el avance se guarda
+            en cada dispositivo). Los administradores pueden volver aquí desde el anuncio del evento.
+          </span>
+          <label htmlFor="ev-invite">Texto extra en la invitación final (opcional; vacío = sólo «Celebraremos que hemos rescatado a Coco… iremos a un lugar que nos encanta»)</label>
+          <textarea
+            id="ev-invite"
+            className="input"
+            rows={3}
+            maxLength={300}
+            placeholder="Ej.: El sábado a las 7 p. m. ¡Ponte linda!"
+            value={cfg.eventInvite ?? ''}
+            onChange={(e) => set('eventInvite', e.target.value)}
+          />
+        </div>
         {msg && <div className="success">{msg}</div>}
         {error && <div className="error">{error}</div>}
         <button className="btn sage block" onClick={() => void save()} disabled={busy}>

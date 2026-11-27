@@ -10,6 +10,7 @@ import { RewardsScreen } from './rewards/RewardsScreen';
 import { AdminScreen } from './admin/AdminScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { HubScreen } from './platform/HubScreen';
+import { isEventDone } from './event/eventState';
 import { Loading } from './components/Decorations';
 import { Logo } from './components/Logo';
 import { HASH_OF, screenFromHash, type Nav, type Screen } from './platform/navigation';
@@ -18,10 +19,16 @@ import type { GameResult } from './game/types';
 export type { Nav, Screen } from './platform/navigation';
 
 // El motor de Jockombi se descarga sólo al abrir el juego.
+const EventScreen = lazy(() => import('./event/EventScreen').then((m) => ({ default: m.EventScreen })));
 const JockombiScreen = lazy(() => import('./games/jockombi/JockombiScreen').then((m) => ({ default: m.JockombiScreen })));
 
 export function App() {
-  const { user, profile, profileError, retryProfile, loading, slow } = useAuth();
+  const { user, profile, profileError, retryProfile, loading, slow, config } = useAuth();
+  // Evento especial: null = aún no se ha leído el avance guardado de esta cuenta.
+  const [eventDoneState, setEventDone] = useState<boolean | null>(null);
+  useEffect(() => {
+    setEventDone(user ? isEventDone(user.uid) : null);
+  }, [user]);
   const [retrying, setRetrying] = useState(false);
   // Al recargar con #jockombi, #rewards... se abre esa pantalla directamente.
   const [screen, setScreen] = useState<Screen>(() => screenFromHash(location.hash));
@@ -110,6 +117,17 @@ export function App() {
           )}
         </div>
       </div>
+    );
+  }
+
+  // Evento «Se han robado a Coco»: mientras esté activo y Coco no haya sido
+  // rescatado, toda la app es el evento (salvo el panel de administración).
+  const eventDone = eventDoneState ?? isEventDone(user.uid);
+  if (config.eventActive && (screen === 'event' || (!eventDone && screen !== 'admin'))) {
+    return (
+      <Suspense fallback={<div className="screen"><div className="content"><Loading text="Algo pasa con Coco..." /></div></div>}>
+        <EventScreen nav={nav} onDone={() => setEventDone(true)} />
+      </Suspense>
     );
   }
 

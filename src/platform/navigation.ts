@@ -11,7 +11,7 @@
  */
 export type Screen =
   | 'menu' | 'cococorre' | 'game' | 'gameover' | 'jockombi'
-  | 'rewards' | 'ranking' | 'profile' | 'admin';
+  | 'rewards' | 'ranking' | 'profile' | 'admin' | 'event';
 
 export type Nav = (s: Screen) => void;
 
@@ -24,6 +24,7 @@ export const HASH_OF: Partial<Record<Screen, string>> = {
   ranking: 'ranking',
   profile: 'profile',
   admin: 'admin',
+  event: 'rescate',
 };
 
 /** Direcciones antiguas que siguen abriendo la pantalla correcta. */

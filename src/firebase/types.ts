@@ -64,6 +64,10 @@ export interface GameConfig {
   recordMessage: string;
   claimMessage: string;
   welcomeMessage: string;
+  /** Evento especial "Se han robado a Coco": mientras este activo, toma toda la app. */
+  eventActive: boolean;
+  /** Detalles de la invitacion final del evento (lugar, dia, hora...). */
+  eventInvite: string;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -79,6 +83,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   recordMessage: 'Sabía que podías hacerlo.',
   claimMessage: '¡Guárdala para cuando nos veamos!',
   welcomeMessage: '¡Hola, mi amor! Coco te estaba esperando.',
+  eventActive: false,
+  eventInvite: '',
 };
 
 export const DIFFICULTY_LABELS: Record<RewardDifficulty, string> = {

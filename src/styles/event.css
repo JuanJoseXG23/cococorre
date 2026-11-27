@@ -1,0 +1,284 @@
+/* Evento especial «Se han robado a Coco». Se carga sólo con la pantalla del evento. */
+
+.ev-screen {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 216, 77, 0.22), transparent 60%),
+    linear-gradient(180deg, #fdf1e7 0%, #f7eef5 100%);
+}
+
+/* ---------- Anuncio ---------- */
+.ev-alert {
+  align-self: center;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #c8324e;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 0 rgba(200, 50, 78, 0.5);
+  animation: evPulse 1.6s ease-out infinite;
+}
+.ev-alert.ok { background: #37805f; animation: none; }
+@keyframes evPulse {
+  0% { box-shadow: 0 0 0 0 rgba(200, 50, 78, 0.5); }
+  100% { box-shadow: 0 0 0 16px rgba(200, 50, 78, 0); }
+}
+
+.ev-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.7rem, 7.5vw, 2.5rem);
+  line-height: 1.05;
+  font-weight: 700;
+  color: #8e2440;
+  text-wrap: balance;
+}
+
+.ev-scene {
+  display: block;
+  width: 100%;
+  aspect-ratio: 320 / 200;
+  border-radius: 22px;
+  background: #dff1f5;
+  box-shadow: 0 10px 28px rgba(110, 60, 90, 0.18), inset 0 0 0 3px rgba(255, 255, 255, 0.7);
+}
+
+.ev-card p { margin: 0 0 12px; line-height: 1.5; }
+.ev-card > :last-child { margin-bottom: 0; }
+.ev-shout {
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: #c8324e;
+  text-wrap: balance;
+}
+
+.ev-admin { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- Avance y trozos de tarjeta ---------- */
+.ev-steps { display: flex; gap: 6px; justify-content: center; }
+.ev-step { width: 34px; height: 8px; border-radius: 999px; background: rgba(142, 36, 64, 0.16); }
+.ev-step.done { background: #37805f; }
+.ev-step.now { background: #c8324e; }
+
+.ev-pieces { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.ev-piece {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #fffaf0;
+  border: 2px dashed #e0b84a;
+  border-radius: 10px 14px 9px 13px;
+  color: #6a4a12;
+  font-weight: 600;
+  font-size: 0.92rem;
+  transform: rotate(-1.5deg);
+}
+.ev-piece:nth-child(even) { transform: rotate(1.5deg); }
+.ev-piece.big {
+  margin: 4px 0 14px;
+  padding: 14px 20px;
+  font-size: 1.2rem;
+  animation: evDrop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes evDrop {
+  from { transform: translateY(-40px) rotate(-14deg) scale(0.6); opacity: 0; }
+  to { transform: translateY(0) rotate(-1.5deg) scale(1); opacity: 1; }
+}
+.ev-found-title { margin: 0 0 10px; color: #37805f; }
+
+/* ---------- Acertijo 1: nota cifrada ---------- */
+.ev-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: center;
+  margin: 4px 0 12px;
+  padding: 16px 12px;
+  background: #fff8e1;
+  border: 2px solid #ecd9a0;
+  border-radius: 6px 14px 8px 16px;
+  font-family: 'Courier New', ui-monospace, monospace;
+  font-weight: 700;
+  font-size: clamp(1.15rem, 5.4vw, 1.6rem);
+  letter-spacing: 0.14em;
+  color: #4a3a2a;
+  transform: rotate(-1deg);
+}
+
+/* ---------- Acertijo 2: tres nidos ---------- */
+.ev-rule {
+  text-align: center;
+  font-weight: 700;
+  color: #8e2440;
+  background: #fde9ee;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.ev-nests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.ev-nest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 6px;
+  min-height: 150px;
+  font: inherit;
+  color: inherit;
+  background: #fffaf0;
+  border: 2px solid #e6d3b1;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.ev-nest:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(110, 80, 40, 0.18); border-color: #c9a35a; }
+.ev-nest:active { transform: scale(0.97); }
+.ev-nest.bad { border-color: #c24a50; background: #fdeeee; }
+.ev-nest-name { font-weight: 700; color: #6a4a12; }
+.ev-nest-art { font-size: 2.2rem; line-height: 1; }
+.ev-nest-sign { font-size: 0.86rem; line-height: 1.3; text-align: center; }
+@media (max-width: 380px) {
+  .ev-nests { grid-template-columns: 1fr; }
+  .ev-nest { min-height: 0; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+  .ev-nest-sign { flex-basis: 100%; }
+}
+
+/* ---------- Acertijo 3: candado ---------- */
+.ev-riddles { margin: 0 0 14px; padding-left: 22px; line-height: 1.5; }
+.ev-riddles li { margin-bottom: 6px; }
+.ev-riddles li::marker { font-weight: 700; color: #8e2440; }
+.ev-lock {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  background: #4a4458;
+  border-radius: 18px;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.12);
+}
+.ev-wheel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ev-wheel-btn {
+  width: 56px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #6a6379;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.ev-wheel-btn:active { transform: scale(0.94); background: #7d7690; }
+.ev-wheel-digit {
+  width: 56px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  background: #fffaf0;
+  border-radius: 12px;
+  border: 3px solid transparent;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #3f3a4a;
+}
+.ev-wheel.ok .ev-wheel-digit { border-color: #4fb383; background: #e6f6ee; }
+.ev-wheel.bad .ev-wheel-digit { border-color: #e0646b; background: #fdeeee; }
+
+/* ---------- Ayudas ---------- */
+.ev-hints { margin-top: 14px; text-align: center; }
+.ev-hint {
+  text-align: left;
+  background: #eef6fb;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.94rem;
+  margin: 0 0 8px !important;
+}
+
+/* ---------- Carreras ---------- */
+.ev-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: calc(10px + var(--safe-top, 0px)) calc(10px + var(--safe-right, 0px)) 0 calc(10px + var(--safe-left, 0px));
+  pointer-events: none;
+}
+.ev-hud .hud-actions { pointer-events: auto; display: flex; gap: 8px; }
+.ev-hud-box {
+  flex: 1;
+  max-width: 260px;
+  padding: 8px 12px 9px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(60, 40, 70, 0.16);
+}
+.ev-hud-title { font-weight: 700; font-size: 0.95rem; color: #8e2440; }
+.ev-track { position: relative; height: 10px; margin: 6px 14px 4px 0; background: #f3dfe5; border-radius: 999px; }
+.ev-track-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f2a0b6, #c8324e); transition: width 0.2s; }
+.ev-track-goal { position: absolute; right: -16px; top: -8px; font-size: 1.1rem; }
+.ev-hud-left { font-size: 0.82rem; color: #6b6577; font-weight: 500; }
+.ev-exit { font-size: 1.1rem; font-weight: 700; }
+
+/* ---------- Invitación final ---------- */
+.ev-ticket {
+  margin-top: 16px;
+  padding: 18px 16px 16px;
+  background: #fffaf0;
+  border: 3px dashed #e0b84a;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(200, 150, 40, 0.2);
+  animation: evDrop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+}
+.ev-ticket p { margin: 0 0 8px; }
+.ev-ticket-head {
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #c8324e;
+  margin-bottom: 8px;
+}
+.ev-ticket {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 143, 177, 0.2) 0 18px, transparent 19px),
+    radial-gradient(circle at 88% 82%, rgba(255, 216, 77, 0.28) 0 22px, transparent 23px),
+    linear-gradient(160deg, #fff7ea 0%, #ffeef3 100%);
+}
+.ev-ticket-main {
+  margin: 4px 0 6px !important;
+  font-size: clamp(1.5rem, 7vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #8e2440;
+  text-wrap: balance;
+}
+.ev-ticket-heart { font-size: 1.7rem; margin: 6px 0; animation: evBeat 1.4s ease-in-out infinite; }
+@keyframes evBeat {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.14); }
+  45% { transform: scale(1); }
+  60% { transform: scale(1.08); }
+}
+.ev-ticket-new { margin: 6px 0 2px !important; font-size: 1.15rem; line-height: 1.4; color: #4a3a2a; }
+.ev-ticket-new strong { color: #c8324e; }
+.ev-ticket-details {
+  margin: 12px 0 0 !important;
+  padding-top: 12px;
+  border-top: 2px dotted #e6d3b1;
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: #6a4a12;
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-alert, .ev-piece.big, .ev-ticket, .ev-ticket-heart { animation: none; }
+}

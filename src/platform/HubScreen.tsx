@@ -7,10 +7,12 @@ import { getSavedSkin } from '../game/characters';
 import { PLATFORM_NAME } from '../config';
 import { GAMES, type GameEntry } from './registry';
 import type { Nav } from './navigation';
+import { isEventDone } from '../event/eventState';
 
 /** Menú principal de la plataforma: saludo, juegos disponibles y accesos de la cuenta. */
 export function HubScreen({ nav }: { nav: Nav }) {
-  const { profile, isAdmin, config } = useAuth();
+  const { user, profile, isAdmin, config } = useAuth();
+  const rescued = config.eventActive && !!user && isEventDone(user.uid);
   const skin = getSavedSkin(profile?.heartsTotal ?? 0);
   const [brandA, ...brandB] = PLATFORM_NAME.split(' ');
 
@@ -32,6 +34,13 @@ export function HubScreen({ nav }: { nav: Nav }) {
           <h1>Hola, {profile?.username}</h1>
           <p>{config.welcomeMessage}</p>
         </section>
+
+        {rescued && (
+          <button className="hub-event" onClick={() => nav('event')}>
+            <span aria-hidden>💌</span>
+            <span><strong>¡Rescataste a Coco!</strong> Toca para ver tu invitación otra vez.</span>
+          </button>
+        )}
 
         <h2 className="hub-section">Elige un juego</h2>
         <div className="hub-games">

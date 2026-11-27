@@ -16,12 +16,20 @@ export interface GameCallbacks {
   /** Se llama al recoger un corazón (con el total de la partida). */
   onHeart?: (heartsThisGame: number) => void;
   onGameOver: (result: GameResult) => void;
+  /** Fila mas alta alcanzada (para barras de progreso). */
+  onRow?: (maxRow: number) => void;
+  /** Se llama una vez al llegar a `goalRow`. */
+  onGoal?: () => void;
 }
 
 export interface GameOptions {
   speedMultiplier: number;
   skin: CharacterSkin;
   callbacks: GameCallbacks;
+  /** Si se indica, la partida se gana al llegar a esta fila (modo evento). */
+  goalRow?: number;
+  /** Puntos extra para el calculo de dificultad (empezar en un nivel mas alto). */
+  difficultyOffset?: number;
 }
 
 export interface Player {
@@ -82,6 +90,8 @@ export class Game {
   hearts = 0;
   level = 1;
   alive = true;
+  /** true al llegar a la meta (modo evento): el mundo se detiene. */
+  won = false;
   started = false;
 
   private ctx: CanvasRenderingContext2D;
@@ -101,7 +111,7 @@ export class Game {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D no disponible');
     this.ctx = ctx;
-    this.generator = new LaneGenerator(opts.speedMultiplier, (row) => row + this.hearts * HEART_BONUS);
+    this.generator = new LaneGenerator(opts.speedMultiplier, (row) => row + this.hearts * HEART_BONUS + (opts.difficultyOffset ?? 0));
     this.ensureLanes();
     this.detachInput = attachInput(canvas, (d) => this.move(d));
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -133,7 +143,7 @@ export class Game {
 
   /** Mover a Coco (también lo usan los botones táctiles). */
   move(dir: Direction) {
-    if (!this.alive || this.paused) return;
+    if (!this.alive || this.paused || this.won) return;
     const p = this.player;
     if (p.hop >= 0) {
       this.queued = dir;
@@ -214,6 +224,10 @@ export class Game {
 
   private update(dt: number) {
     this.time += dt;
+    if (this.won) {
+      this.updateParticles(dt);
+      return;
+    }
     if (this.bump > 0) this.bump -= dt;
     if (this.started && this.alive) this.elapsed += dt;
     this.updateLanes(dt);
@@ -326,6 +340,7 @@ export class Game {
     if (p.row > this.maxRow) {
       this.maxRow = p.row;
       this.updateScore();
+      this.opts.callbacks.onRow?.(this.maxRow);
     }
     if (lane.type === 'grass' && lane.hearts.has(p.x)) {
       lane.hearts.delete(p.x);
@@ -336,6 +351,13 @@ export class Game {
       this.chaseRow -= 1.5;
       this.opts.callbacks.onHeart?.(this.hearts);
       this.updateScore();
+    }
+    if (this.opts.goalRow !== undefined && p.row >= this.opts.goalRow && !this.won) {
+      this.won = true;
+      this.queued = null;
+      sfx.milestone();
+      this.spawn(p.x + 0.5, p.row, 16, 'heart', '#ff4f81');
+      this.opts.callbacks.onGoal?.();
     }
   }
 
@@ -412,7 +434,7 @@ export class Game {
   }
 
   private die(cause: DeathCause) {
-    if (!this.alive) return;
+    if (!this.alive || this.won) return;
     this.alive = false;
     this.player.cause = cause;
     this.player.deadFor = 0;

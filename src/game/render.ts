@@ -458,6 +458,104 @@ function pointyEar(ctx: CanvasRenderingContext2D, cx: number, baseY: number, w: 
   ctx.fill();
 }
 
+/**
+ * María Isabel (evento): una chica de pelo rojo largo, con vestido y moño.
+ * Misma escala y estilo redondeado que las mascotas.
+ */
+function drawGirl(ctx: CanvasRenderingContext2D, s: CharacterSkin, cx: number, groundY: number, T: number, pose: PetPose) {
+  const f = pose.facing;
+  const side = f === 'left' ? -1 : f === 'right' ? 1 : 0;
+  const moving = pose.hop >= 0;
+  const swing = moving ? Math.sin(pose.hop * Math.PI * 2) * T * 0.03 : 0;
+  const sway = Math.sin(pose.time * 3) * T * 0.008;
+  const skin = s.belly;
+  const hair = s.bodyDark;
+  const hairShade = s.ears;
+  const headX = cx + side * T * 0.03;
+  const headY = groundY - T * 0.56;
+
+  // Pelo largo por detrás (de frente y de lado se ve asomar tras los hombros).
+  if (f !== 'up') {
+    ellipse(ctx, cx - side * T * 0.07 + sway, headY + T * 0.12, T * 0.19, T * 0.22, hairShade);
+  }
+
+  // Piernas y zapatos
+  ellipse(ctx, cx - T * 0.065 + swing, groundY - T * 0.07, T * 0.035, T * 0.075, skin);
+  ellipse(ctx, cx + T * 0.065 - swing, groundY - T * 0.07, T * 0.035, T * 0.075, skin);
+  ellipse(ctx, cx - T * 0.065 + swing + side * T * 0.015, groundY - T * 0.015, T * 0.055, T * 0.028, s.collar);
+  ellipse(ctx, cx + T * 0.065 - swing + side * T * 0.015, groundY - T * 0.015, T * 0.055, T * 0.028, s.collar);
+
+  // Brazos (detrás del vestido)
+  ellipse(ctx, cx - T * 0.15, groundY - T * 0.3 - swing * 0.5, T * 0.032, T * 0.085, skin, 0.35);
+  ellipse(ctx, cx + T * 0.15, groundY - T * 0.3 + swing * 0.5, T * 0.032, T * 0.085, skin, -0.35);
+
+  // Vestido acampanado con borde claro
+  ctx.fillStyle = s.body;
+  ctx.beginPath();
+  ctx.moveTo(cx - T * 0.1, groundY - T * 0.43);
+  ctx.lineTo(cx + T * 0.1, groundY - T * 0.43);
+  ctx.quadraticCurveTo(cx + T * 0.17, groundY - T * 0.28, cx + T * 0.2, groundY - T * 0.13);
+  ctx.quadraticCurveTo(cx, groundY - T * 0.08, cx - T * 0.2, groundY - T * 0.13);
+  ctx.quadraticCurveTo(cx - T * 0.17, groundY - T * 0.28, cx - T * 0.1, groundY - T * 0.43);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = s.accent;
+  ctx.lineWidth = Math.max(1.5, T * 0.03);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - T * 0.185, groundY - T * 0.14);
+  ctx.quadraticCurveTo(cx, groundY - T * 0.095, cx + T * 0.185, groundY - T * 0.14);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+
+  if (f === 'up') {
+    // De espaldas: el pelo rojo cubre la cabeza y cae por la espalda.
+    ellipse(ctx, cx + sway, headY + T * 0.16, T * 0.17, T * 0.2, hairShade);
+    ellipse(ctx, headX, headY, T * 0.185, T * 0.175, hair);
+    ellipse(ctx, cx + sway, headY + T * 0.13, T * 0.15, T * 0.17, hair);
+    ellipse(ctx, headX - T * 0.07, headY - T * 0.15, T * 0.05, T * 0.035, s.collar, -0.5);
+    ellipse(ctx, headX + T * 0.07, headY - T * 0.15, T * 0.05, T * 0.035, s.collar, 0.5);
+    return;
+  }
+
+  // Cabeza
+  ellipse(ctx, headX, headY, T * 0.165, T * 0.155, skin);
+
+  // Flequillo y mechones
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  ctx.ellipse(headX, headY - T * 0.025, T * 0.18, T * 0.16, 0, Math.PI, Math.PI * 2);
+  ctx.quadraticCurveTo(headX + T * 0.08, headY - T * 0.09, headX, headY - T * 0.06);
+  ctx.quadraticCurveTo(headX - T * 0.08, headY - T * 0.09, headX - T * 0.18, headY - T * 0.025);
+  ctx.closePath();
+  ctx.fill();
+  if (side === 0) {
+    ellipse(ctx, headX - T * 0.165, headY + T * 0.05, T * 0.04, T * 0.11, hair);
+    ellipse(ctx, headX + T * 0.165, headY + T * 0.05, T * 0.04, T * 0.11, hair);
+  } else {
+    ellipse(ctx, headX - side * T * 0.13, headY + T * 0.04, T * 0.075, T * 0.14, hair);
+  }
+  // Moño
+  const bowX = headX - (side === 0 ? T * 0.1 : side * T * 0.06);
+  ellipse(ctx, bowX - T * 0.035, headY - T * 0.155, T * 0.04, T * 0.028, s.collar, -0.5);
+  ellipse(ctx, bowX + T * 0.035, headY - T * 0.155, T * 0.04, T * 0.028, s.collar, 0.5);
+
+  // Cara: ojos, rubor y sonrisa
+  const eyeXs = side === 0 ? [headX - T * 0.06, headX + T * 0.06] : [headX + side * T * 0.08];
+  for (const ex of eyeXs) {
+    ellipse(ctx, ex, headY + T * 0.02, T * 0.022, T * 0.028, '#2b2130');
+    ellipse(ctx, ex + T * 0.007, headY + T * 0.01, T * 0.008, T * 0.008, '#ffffff');
+    ellipse(ctx, ex + (side === 0 ? Math.sign(ex - headX) : side) * T * 0.035, headY + T * 0.065, T * 0.026, T * 0.016, 'rgba(240, 130, 150, 0.5)');
+  }
+  ctx.strokeStyle = '#b5546a';
+  ctx.lineWidth = Math.max(1, T * 0.014);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(headX + side * T * 0.06, headY + T * 0.06, T * 0.03, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+
 export interface PetPose {
   facing: 'up' | 'down' | 'left' | 'right';
   time: number;
@@ -475,6 +573,10 @@ export function drawPet(ctx: CanvasRenderingContext2D, s: CharacterSkin, cx: num
   const side = f === 'left' ? -1 : f === 'right' ? 1 : 0;
   const wag = Math.sin(pose.time * 12) * T * 0.025;
   const b = s.breed;
+  if (b === 'girl') {
+    drawGirl(ctx, s, cx, groundY, T, pose);
+    return;
+  }
   const hamster = b === 'hamster';
   const smooth = b === 'beagle' || b === 'collie';
 

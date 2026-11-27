@@ -35,6 +35,7 @@ Una plataforma de minijuegos hecha con amor para **María Isabel**. Desde el men
 11. [Problemas frecuentes](#11-problemas-frecuentes)
 12. [Plataforma de minijuegos](#12-plataforma-de-minijuegos)
 13. [Jockombi](#13-jockombi)
+14. [Evento especial «Se han robado a Coco»](#14-evento-especial-se-han-robado-a-coco)
 
 ---
 
@@ -548,6 +549,20 @@ src/
 **Progreso:** al terminar, la partida se guarda primero en el dispositivo y luego en Firestore. Sin conexión (o si las reglas aún no están publicadas) se queda en cola y se sincroniza sola, en orden y sin duplicarse.
 
 **Pruebas del motor (sin navegador):** `npm run test:jockombi` — simula partidas completas con un piloto automático y verifica salto, jauría, vehículos, bombas, potenciadores, determinismo y que el generador nunca cree huecos imposibles.
+
+## 14. Evento especial «Se han robado a Coco»
+
+Un evento de una sola vez (unos 8 minutos) pensado como sorpresa: un gallinazo gigante se roba a Coco y **María Isabel** (una chica de pelo rojo, dibujada con el mismo estilo del juego) tiene que rescatarlo.
+
+**Activarlo:** Administración → Configuración → marcar **«Evento especial "Se han robado a Coco" activo»**, opcionalmente escribir un **texto extra para la invitación** (día, hora…) y Guardar. Para apagarlo, desmarcar y guardar.
+
+**Qué pasa mientras está activo:**
+- Al entrar, en vez del menú aparece el anuncio del evento con la animación del gallinazo llevándose a Coco. No se puede abrir nada más hasta rescatarlo (los administradores sí pueden volver al panel desde el anuncio, y reiniciar su propio avance para probarlo).
+- Etapas: **1.** carrera «Tras las plumas» (CoCoCorre con María Isabel y una meta) · **2.** nota cifrada · **3.** los tres nidos (sólo un letrero dice la verdad) · **4.** candado de tres números · **5.** carrera «¡Al nido!». Cada acertijo tiene ayudas opcionales y las carreras se reintentan sin límite.
+- En las etapas 1 a 4 se encuentra un trozo de tarjeta rota. Al rescatar a Coco los trozos encajan y forman la **invitación**: «Celebraremos que hemos rescatado a Coco, junto a él. Prepárate y prepara a Coco: iremos a un lugar que nos encanta» (más el texto extra de Configuración, si lo hay) y un botón para aceptarla por WhatsApp.
+- Después de rescatarlo el arcade vuelve a la normalidad y en el menú queda un aviso para ver la invitación otra vez.
+
+**Detalles técnicos:** el código está en `src/event/` (`EventScreen.tsx`, `Cutscene.tsx`, `RescueRun.tsx`, `puzzles.tsx`, `eventState.ts`) y `src/styles/event.css`. El avance se guarda en el dispositivo (`localStorage`), no en Firestore: **no hay que volver a publicar las reglas**. Las carreras no suman puntos ni corazones. Las respuestas de los acertijos están al inicio de `puzzles.tsx` y la longitud de las carreras en `RUN_GOALS` de `eventState.ts`.
 
 ---
 

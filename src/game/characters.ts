@@ -8,7 +8,18 @@
  *  - ears: orejas · belly: marcas claras (cara, pecho, patas)
  *  - accent: detalle propio de la raza (moño, manchas, mejillas...)
  */
-export type Breed = 'pomerania' | 'yorkie' | 'collie' | 'beagle' | 'hamster';
+export type Breed = 'pomerania' | 'yorkie' | 'collie' | 'beagle' | 'hamster' | 'girl';
+
+/**
+ * María Isabel: la heroína del evento «Se han robado a Coco». No está en
+ * CHARACTERS (no se elige en el menú); sólo se usa en el evento.
+ * Colores: body = vestido · bodyDark = pelo rojo · ears = sombra del pelo ·
+ * belly = piel · collar = zapatos y moño · accent = borde del vestido.
+ */
+export const MARIA_ISABEL: CharacterSkin = {
+  id: 'maria-isabel', name: 'María Isabel', breed: 'girl', breedLabel: 'La rescatadora', unlockHearts: 0,
+  body: '#5fb39a', bodyDark: '#d6452f', ears: '#a82f20', belly: '#f6d3bd', collar: '#d4849a', accent: '#f4efe6',
+};
 
 export interface CharacterSkin {
   id: string;

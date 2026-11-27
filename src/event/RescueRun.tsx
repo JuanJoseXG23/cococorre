@@ -1,0 +1,157 @@
+import { useEffect, useRef, useState } from 'react';
+import { Game } from '../game/Game';
+import { MARIA_ISABEL } from '../game/characters';
+import { isMuted, setMuted } from '../game/audio';
+import type { DeathCause } from '../game/types';
+import { useAuth } from '../auth/AuthContext';
+import { SoundIcon } from '../components/Icons';
+
+const CAUSES: Record<DeathCause, string> = {
+  car: '¡Cuidado con los carros!',
+  train: '¡El tren pasó volando!',
+  water: '¡Al agua! Salta sólo sobre troncos y hojas.',
+  swept: 'El río te llevó hasta la orilla.',
+  eagle: 'Te quedaste atrás… ¡no pares de avanzar!',
+};
+
+interface Props {
+  title: string;
+  /** Filas que hay que avanzar para ganar. */
+  goal: number;
+  /** Puntos extra de dificultad (0 = nivel 1). */
+  difficulty: number;
+  onWin: () => void;
+  onExit: () => void;
+}
+
+/**
+ * Carrera del evento: el motor de CoCoCorre con María Isabel y una meta.
+ * No suma puntos ni corazones al perfil. Al chocar se reintenta de inmediato,
+ * las veces que haga falta.
+ */
+export function RescueRun({ title, goal, difficulty, onWin, onExit }: Props) {
+  const { config } = useAuth();
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <RunAttempt
+      key={attempt}
+      title={title}
+      goal={goal}
+      difficulty={difficulty}
+      speed={Math.min(1, config.speedMultiplier || 1)}
+      onWin={onWin}
+      onExit={onExit}
+      onRetry={() => setAttempt((a) => a + 1)}
+    />
+  );
+}
+
+function RunAttempt({ title, goal, difficulty, speed, onWin, onExit, onRetry }: Props & { speed: number; onRetry: () => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [row, setRow] = useState(0);
+  const [failed, setFailed] = useState<DeathCause | null>(null);
+  const [won, setWon] = useState(false);
+  const [muted, setMutedState] = useState(isMuted());
+  const [showHint, setShowHint] = useState(true);
+  const latest = useRef({ onWin });
+  latest.current.onWin = onWin;
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    let winTimer: ReturnType<typeof setTimeout> | undefined;
+    const game = new Game(canvas, {
+      speedMultiplier: speed,
+      skin: MARIA_ISABEL,
+      goalRow: goal,
+      difficultyOffset: difficulty,
+      callbacks: {
+        onScore: () => setShowHint(false),
+        onRow: setRow,
+        onGoal: () => {
+          setWon(true);
+          // Un momento para ver los corazones antes de pasar a la pista.
+          winTimer = setTimeout(() => latest.current.onWin(), 1300);
+        },
+        onGameOver: (r) => setFailed(r.cause),
+      },
+    });
+    game.start();
+    canvas.focus();
+    const onVisibility = () => {
+      game.setPaused(document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearTimeout(winTimer);
+      game.destroy();
+    };
+    // El motor se crea una sola vez por intento (la `key` cambia al reintentar).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Enter / Espacio = reintentar
+  useEffect(() => {
+    if (!failed) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.code === 'Space') {
+        const el = document.activeElement;
+        if (el instanceof HTMLButtonElement && !el.dataset.retry) return;
+        e.preventDefault();
+        onRetry();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [failed, onRetry]);
+
+  const toggleMute = () => {
+    setMuted(!muted);
+    setMutedState(!muted);
+    canvasRef.current?.focus();
+  };
+
+  const left = Math.max(0, goal - row);
+  const pct = Math.min(100, Math.round((row / goal) * 100));
+  const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+  return (
+    <div className="game-root">
+      <canvas ref={canvasRef} tabIndex={0} aria-label={`Evento: ${title}`} />
+      <div className="ev-hud">
+        <div className="ev-hud-box">
+          <div className="ev-hud-title">{title}</div>
+          <div className="ev-track" aria-label={`Avance ${pct}%`}>
+            <div className="ev-track-fill" style={{ width: `${pct}%` }} />
+            <span className="ev-track-goal" aria-hidden>🪶</span>
+          </div>
+          <div className="ev-hud-left">{won ? '¡Llegaste!' : left === 1 ? 'Falta 1 paso' : `Faltan ${left} pasos`}</div>
+        </div>
+        <div className="hud-actions">
+          <button className="icon-btn" onClick={toggleMute} aria-label={muted ? 'Activar sonido' : 'Silenciar'}>
+            <SoundIcon muted={muted} />
+          </button>
+          <button className="icon-btn ev-exit" onClick={onExit} aria-label="Salir de la carrera">✕</button>
+        </div>
+      </div>
+      {showHint && !failed && (
+        <div className="hint">
+          {isTouch ? 'Toca para avanzar · desliza para ir a los lados o atrás' : 'Flechas o WASD para mover a María Isabel'}
+        </div>
+      )}
+      {failed && (
+        <div className="pause-overlay">
+          <div className="card center" style={{ width: '100%', maxWidth: 340 }}>
+            <h2>¡Ay!</h2>
+            <p className="muted">{CAUSES[failed]}</p>
+            <p style={{ marginTop: 0 }}>Coco te necesita. ¡Otra vez!</p>
+            <div className="menu-buttons">
+              <button className="btn big block cta" data-retry="1" onClick={onRetry} autoFocus>Reintentar</button>
+              <button className="btn ghost block" onClick={onExit}>Salir</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
