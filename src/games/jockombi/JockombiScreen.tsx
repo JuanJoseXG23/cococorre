@@ -84,8 +84,8 @@ function HomeView({ stats, pending, cloud, onPlay, onMenu }: {
       <div className="content zr-content">
         <div className="topbar">
           <button className="icon-btn zr-icon" onClick={onMenu} aria-label="Volver al menú de juegos"><BackIcon /></button>
-          <span className="zr-chip">Endless runner</span>
-          <span style={{ width: 42 }} />
+          <span className="zr-chip">Carrera infinita</span>
+          <span style={{ width: 44 }} />
         </div>
 
         <JockombiLogo />
@@ -96,7 +96,7 @@ function HomeView({ stats, pending, cloud, onPlay, onMenu }: {
           Guía a {LEADER_NAME}, el Border Collie zombi, contagia a otros perritos y haz crecer la jauría más grande.
         </p>
 
-        <button ref={playRef} className="btn big block zr-play" onClick={onPlay}>JUGAR</button>
+        <button ref={playRef} className="btn big block zr-play cta" onClick={onPlay}>JUGAR</button>
 
         <div className="zr-stats">
           <div className="zr-stat"><span>Récord</span><strong>{stats.bestDistance} m</strong></div>
@@ -115,7 +115,10 @@ function HomeView({ stats, pending, cloud, onPlay, onMenu }: {
         <div className="zr-card">
           <h2>Cómo se juega</h2>
           <ul className="zr-howto">
-            <li><b>Saltar:</b> toca la pantalla, clic, Espacio o ↑. <b>Mantén</b> para saltar más alto y más lejos.</li>
+            <li>
+              <b>Saltar:</b> toca la pantalla, haz clic o pulsa <kbd>Espacio</kbd> / <kbd>↑</kbd>.{' '}
+              <b>Mantén pulsado</b> para saltar más alto y más lejos.
+            </li>
             <li><b>Perritos:</b> tócalos para contagiarlos. Cada uno se une a tu jauría.</li>
             <li><b>Huecos y bombas:</b> los perritos que caen o están cerca de la explosión se pierden.</li>
             <li>
@@ -124,7 +127,7 @@ function HomeView({ stats, pending, cloud, onPlay, onMenu }: {
               Si no alcanzas, ¡sáltalo o cae sobre el techo!
             </li>
             <li><b>Cajas ?:</b> {Object.values(POWERS).map((p) => p.label).join(', ')}.</li>
-            <li>La partida termina cuando no queda ningún perrito. <b>P</b> o <b>Esc</b> pausa.</li>
+            <li>La partida termina cuando no queda ningún perrito. <kbd>P</kbd> o <kbd>Esc</kbd> pausa.</li>
           </ul>
         </div>
         {portrait && <p className="zr-note">Consejo: gira el teléfono para ver más calle.</p>}
@@ -155,6 +158,8 @@ function PlayView({ best, onGameOver, onRestart, onHome, onMenu }: {
     if (!e || e.world.state !== 'running') return;
     e.setPaused(p);
     setPaused(p);
+    // Devuelve el foco al juego: así Espacio vuelve a saltar.
+    if (!p) canvasRef.current?.focus();
   }, []);
   latest.current.togglePause = () => setPause(!engineRef.current?.isPaused);
 
@@ -186,6 +191,7 @@ function PlayView({ best, onGameOver, onRestart, onHome, onMenu }: {
   const toggleMute = () => {
     setMuted(!muted);
     setMutedState(!muted);
+    canvasRef.current?.focus();
   };
   const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
@@ -200,7 +206,9 @@ function PlayView({ best, onGameOver, onRestart, onHome, onMenu }: {
       </div>
       {hint && !paused && (
         <div className="hint zr-hint">
-          {isTouch ? 'Toca para saltar · mantén para saltar más' : 'Espacio / ↑ / clic para saltar · mantén para saltar más'}
+          {isTouch
+            ? 'Toca para saltar · mantén pulsado para saltar más lejos'
+            : 'Espacio, ↑ o clic para saltar · mantén pulsado para saltar más lejos · P pausa'}
         </div>
       )}
       {paused && (
@@ -209,7 +217,7 @@ function PlayView({ best, onGameOver, onRestart, onHome, onMenu }: {
             <h2>En pausa</h2>
             <p className="zr-muted">La jauría te espera.</p>
             <div className="menu-buttons">
-              <button className="btn big block zr-play" onClick={() => setPause(false)}>Continuar</button>
+              <button className="btn big block zr-play cta" onClick={() => setPause(false)} autoFocus>Continuar</button>
               <button className="btn sage block" onClick={onRestart}>Reiniciar</button>
               <button className="btn ghost block" onClick={onHome}>Inicio de {JOCKOMBI_NAME}</button>
               <button className="btn ghost block" onClick={onMenu}>Menú de juegos</button>
@@ -268,6 +276,9 @@ function ResultsView({ data, onPlayAgain, onHome, onMenu }: {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.code === 'Space') {
+        // Si el foco está en otro botón (Inicio, Menú...), se respeta ese botón.
+        const el = document.activeElement;
+        if (el instanceof HTMLButtonElement && el !== playRef.current) return;
         e.preventDefault();
         onPlayAgain();
       }
@@ -287,9 +298,14 @@ function ResultsView({ data, onPlayAgain, onHome, onMenu }: {
         <h1 className="zr-over-title">¡La jauría cayó!</h1>
         <div className="zr-card center zr-pop">
           <div className="zr-muted">Distancia</div>
-          <div className="zr-big">{distance} m</div>
+          <div className={`zr-big ${newRecord && run.distance > 0 ? 'record' : ''}`} aria-label={`${run.distance} metros`}>{distance} m</div>
           {newRecord && before.bestDistance > 0 && <div className="zr-record">¡Nuevo récord!</div>}
           {newRecord && before.bestDistance === 0 && run.distance > 0 && <div className="zr-record">¡Primer récord!</div>}
+          {!newRecord && before.bestDistance > run.distance && (
+            <p className="zr-gap">
+              Te faltaron <strong>{before.bestDistance - run.distance} m</strong> para superar tu récord.
+            </p>
+          )}
           <div className="zr-compare">
             <span>Récord anterior</span><strong>{before.bestDistance} m</strong>
             <span>Récord actual</span><strong>{Math.max(before.bestDistance, run.distance)} m</strong>
@@ -303,11 +319,12 @@ function ResultsView({ data, onPlayAgain, onHome, onMenu }: {
         </div>
         <p className={`zr-note ${save === 'synced' ? 'ok' : ''}`}>{SAVE_TEXT[save]}</p>
         <div className="menu-buttons">
-          <button ref={playRef} className="btn big block zr-play" onClick={onPlayAgain}>VOLVER A JUGAR</button>
+          <button ref={playRef} className="btn big block zr-play cta" onClick={onPlayAgain}>VOLVER A JUGAR</button>
           <div className="menu-grid">
             <button className="btn ghost" onClick={onHome}>Inicio del juego</button>
-            <button className="btn ghost" onClick={onMenu}>MENÚ PRINCIPAL</button>
+            <button className="btn ghost" onClick={onMenu}>Menú de juegos</button>
           </div>
+          <p className="kbd-hint"><kbd>Enter</kbd> o <kbd>Espacio</kbd> para volver a jugar</p>
         </div>
       </div>
     </div>

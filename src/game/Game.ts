@@ -283,7 +283,10 @@ export class Game {
 
     if (p.hop >= 0) {
       p.hop += dt / HOP_TIME;
-      // Si salta desde un tronco, el destino se sigue moviendo con el río.
+      // Si salta hacia un río, el destino se sigue moviendo con la corriente:
+      // Coco cae en el mismo punto del tronco al que apuntó.
+      const dest = this.lane(p.toRow);
+      if (dest.type === 'river' && dest.speed) p.toX += dest.dir * dest.speed * dt;
       const t = Math.min(1, p.hop);
       p.x = p.fromX + (p.toX - p.fromX) * t;
       p.row = t < 0.5 ? p.fromRow : p.toRow;

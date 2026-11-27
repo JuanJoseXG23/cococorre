@@ -68,6 +68,9 @@ export function AuthScreen() {
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="tu_usuario"
               />
+              {mode === 'register' && (
+                <small className="field-help">De 3 a 20 caracteres: letras, números, punto, guion o guion bajo.</small>
+              )}
             </div>
             <div className="field">
               <label htmlFor="password">Contraseña</label>

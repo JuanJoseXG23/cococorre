@@ -32,7 +32,7 @@ export const jockombiGame: GameEntry = {
   tagline: 'Corre, salta y haz crecer la jauría zombi',
   description: 'Guía a Jocko, contagia a otros perritos, esquiva bombas y huecos, y aplasta autos y buses cuando tu jauría sea lo bastante grande.',
   screen: 'jockombi',
-  theme: { from: '#2b2350', to: '#5b3f8a', accent: '#7ed957', accentDark: '#4f9d2f', dark: true },
+  theme: { from: '#2b2350', to: '#5b3f8a', accent: '#7ed957', accentDark: '#357a1c', dark: true },
   Cover,
   Progress,
   badge: 'Nuevo',

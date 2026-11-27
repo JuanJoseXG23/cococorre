@@ -34,6 +34,8 @@ export function attachJumpInput(target: HTMLElement, h: InputHandlers): () => vo
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (JUMP_KEYS.has(e.code)) {
+      // Con el foco en un botón (menú de pausa), Espacio activa ese botón.
+      if (e.target instanceof Element && e.target.closest('button')) return;
       e.preventDefault();
       if (e.repeat) return;
       keyDown = true;
@@ -45,7 +47,7 @@ export function attachJumpInput(target: HTMLElement, h: InputHandlers): () => vo
   };
   const onKeyUp = (e: KeyboardEvent) => {
     if (!JUMP_KEYS.has(e.code)) return;
-    e.preventDefault();
+    if (!(e.target instanceof Element && e.target.closest('button'))) e.preventDefault();
     keyDown = false;
     sync();
   };

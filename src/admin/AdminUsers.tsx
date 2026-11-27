@@ -11,6 +11,7 @@ export function AdminUsers() {
   const [error, setError] = useState('');
   const [gift, setGift] = useState<UserProfile | null>(null);
   const [amount, setAmount] = useState(50);
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
     setError('');
@@ -19,15 +20,21 @@ export function AdminUsers() {
   useEffect(load, [load]);
 
   const giveGift = async () => {
-    if (!gift) return;
+    if (!gift || saving) return;
+    setSaving(true);
     try {
-      await setUserPoints(gift.uid, Math.max(0, gift.points + amount));
-      setGift(null);
+      await setUserPoints(gift.uid, newBalance(gift));
       load();
     } catch (e) {
       setError(friendlyError(e));
+    } finally {
+      // Se cierra también si falla: el mensaje de error está detrás de la ventana.
+      setSaving(false);
+      setGift(null);
     }
   };
+  /** Saldo resultante, dentro de los límites que aceptan las reglas (0 a 1.000.000). */
+  const newBalance = (u: UserProfile) => Math.min(1_000_000, Math.max(0, u.points + amount));
 
   return (
     <div className="card">
@@ -68,10 +75,10 @@ export function AdminUsers() {
           <h2>Puntos para {gift.username}</h2>
           <p className="muted">Saldo actual: {gift.points}. Usa un número negativo para quitar puntos.</p>
           <input className="input" type="number" step={1} value={amount} onChange={(e) => setAmount(Math.floor(Number(e.target.value) || 0))} />
-          <p>Nuevo saldo: <strong>{Math.max(0, gift.points + amount)}</strong></p>
+          <p>Nuevo saldo: <strong>{newBalance(gift)}</strong></p>
           <div className="modal-actions">
             <button className="btn ghost" onClick={() => setGift(null)}>Cancelar</button>
-            <button className="btn sage" onClick={() => void giveGift()}>Guardar</button>
+            <button className="btn sage" onClick={() => void giveGift()} disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</button>
           </div>
         </Modal>
       )}

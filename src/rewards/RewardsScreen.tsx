@@ -39,7 +39,7 @@ export function RewardsScreen({ nav }: { nav: Nav }) {
   const isLocked = (r: Reward) => !claimedIds.has(r.id) && r.order <= maxOrder;
   /** Recompensas que se bloquearían para siempre si se reclama `r`. */
   const wouldLock = (r: Reward) =>
-    visible.filter((o) => o.active && !claimedIds.has(o.id) && o.order > maxOrder && o.order < r.order);
+    visible.filter((o) => o.active && !claimedIds.has(o.id) && o.id !== r.id && o.order > maxOrder && o.order <= r.order);
 
   const doClaim = async () => {
     if (!user || !confirming) return;
@@ -75,7 +75,10 @@ export function RewardsScreen({ nav }: { nav: Nav }) {
         {loadError && <div className="error">{loadError}</div>}
         {!rewards && !loadError && <Loading />}
         {rewards && visible.length === 0 && (
-          <div className="card center muted">Aún no hay recompensas disponibles... pronto habrá sorpresas.</div>
+          <div className="card empty">
+            <strong>Aún no hay recompensas</strong>
+            Pronto habrá sorpresas. Mientras tanto, ¡sigue sumando puntos!
+          </div>
         )}
 
         <div className="rewards-grid">
@@ -85,7 +88,7 @@ export function RewardsScreen({ nav }: { nav: Nav }) {
             const affordable = points >= r.cost;
             const pct = Math.min(100, Math.round((points / Math.max(1, r.cost)) * 100));
             return (
-              <div key={r.id} className={`card reward ${claimed ? 'claimed' : ''} ${locked ? 'locked' : ''}`}>
+              <div key={r.id} className={`card reward ${claimed ? 'claimed' : ''} ${locked ? 'locked' : ''} ${!claimed && !locked && affordable ? 'ready' : ''}`}>
                 <span className={`badge ${r.difficulty}`}>{DIFFICULTY_LABELS[r.difficulty] ?? r.difficulty}</span>
                 <div className="img"><RewardImage image={r.image} alt={r.name} /></div>
                 <h3>{r.name}</h3>
@@ -111,7 +114,7 @@ export function RewardsScreen({ nav }: { nav: Nav }) {
                         setConfirming(r);
                       }}
                     >
-                      {affordable ? 'Reclamar' : 'Aún no alcanza'}
+                      {affordable ? '¡Reclamar!' : 'Aún no alcanza'}
                     </button>
                   </>
                 )}
@@ -147,7 +150,7 @@ export function RewardsScreen({ nav }: { nav: Nav }) {
           {claimError && <div className="error" style={{ marginTop: 12 }}>{claimError}</div>}
           <div className="modal-actions">
             <button className="btn ghost" onClick={() => setConfirming(null)} disabled={busy}>Cancelar</button>
-            <button className="btn" onClick={doClaim} disabled={busy}>{busy ? '...' : wouldLock(confirming).length > 0 ? 'Reclamar igual' : 'Reclamar'}</button>
+            <button className="btn" onClick={doClaim} disabled={busy}>{busy ? 'Reclamando...' : wouldLock(confirming).length > 0 ? 'Reclamar igual' : 'Reclamar'}</button>
           </div>
         </Modal>
       )}

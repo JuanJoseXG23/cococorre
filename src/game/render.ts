@@ -13,6 +13,11 @@ export interface View {
   dpr: number;
 }
 
+/** Con "reducir movimiento" activado no se sacude la pantalla. */
+const REDUCED_MOTION =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function shade(hex: string, amt: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -59,6 +64,13 @@ export function drawScene(ctx: CanvasRenderingContext2D, game: Game, v: View) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#a3d68a';
   ctx.fillRect(0, 0, W, H);
+
+  // Sacudida breve al ser atropellado (sólo visual; se apaga sola en 0,3 s).
+  const pl = game.player;
+  if (!REDUCED_MOTION && !game.alive && (pl.cause === 'car' || pl.cause === 'train') && pl.deadFor < 0.3) {
+    const k = (1 - pl.deadFor / 0.3) * T * 0.1;
+    ctx.translate(Math.sin(pl.deadFor * 95) * k, Math.cos(pl.deadFor * 70) * k);
+  }
 
   const rowTop = (r: number) => v.baseY - (r - game.camRow + 0.5) * T;
   const sx = (x: number) => v.offsetX + x * T;
@@ -259,9 +271,15 @@ function drawLaneObjects(ctx: CanvasRenderingContext2D, lane: Lane, top: number,
     for (const c of lane.hearts) {
       const bob = Math.sin(time * 4 + c) * T * 0.06;
       const cx = sx(c + 0.5);
+      // Late como un corazón de verdad, con un halo suave para verse de lejos.
+      const beat = 1 + Math.max(0, Math.sin(time * 5 + c * 1.7)) * 0.12;
       shadow(ctx, cx, top + T * 0.7, T * 0.2, T * 0.07);
+      ctx.fillStyle = 'rgba(255, 120, 160, 0.26)';
+      ctx.beginPath();
+      ctx.arc(cx, top + T * 0.3 + bob, T * 0.34 * beat, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#ff4f81';
-      heartPath(ctx, cx, top + T * 0.35 + bob, T * 0.32);
+      heartPath(ctx, cx, top + T * 0.35 + bob, T * 0.32 * beat);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.7)';
       ctx.beginPath();
@@ -285,8 +303,28 @@ function drawLaneObjects(ctx: CanvasRenderingContext2D, lane: Lane, top: number,
     ctx.arc(px + T * 0.04, top - T * 0.55, T * 0.13, 0, Math.PI * 2);
     ctx.fill();
     if (on) {
-      ctx.fillStyle = 'rgba(255, 23, 68, 0.12)';
+      ctx.fillStyle = 'rgba(255, 23, 68, 0.18)';
       ctx.fillRect(0, top, v.W, T);
+    }
+    if (warn) {
+      // Flechas en el borde por donde entrará el tren: el aviso se ve también en
+      // celulares, donde el semáforo queda muy pequeño en el margen.
+      const d = lane.dir >= 0 ? 1 : -1;
+      const startX = d > 0 ? sx(0) + T * 0.18 : sx(COLS) - T * 0.18;
+      ctx.strokeStyle = on ? 'rgba(255, 23, 68, 0.95)' : 'rgba(255, 23, 68, 0.4)';
+      ctx.lineWidth = Math.max(2, T * 0.08);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const ax = startX + d * i * T * 0.3;
+        ctx.moveTo(ax, top + T * 0.3);
+        ctx.lineTo(ax + d * T * 0.17, top + T * 0.5);
+        ctx.lineTo(ax, top + T * 0.7);
+      }
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'miter';
     }
   }
 
@@ -354,6 +392,9 @@ function drawMover(ctx: CanvasRenderingContext2D, m: Mover, lane: Lane, top: num
       ctx.fillRect(x + w * 0.85 - T * 0.18, top + T * 0.72, T * 0.18, T * 0.1);
       ctx.fillStyle = '#fff59d';
       ctx.fillRect(front - (lane.dir > 0 ? T * 0.1 : 0), top + T * 0.42, T * 0.1, T * 0.12);
+      // luz trasera roja: ayuda a leer hacia dónde va
+      ctx.fillStyle = '#ff5c6c';
+      ctx.fillRect(lane.dir > 0 ? x + T * 0.06 : x + w - T * 0.12, top + T * 0.44, T * 0.06, T * 0.1);
       break;
     }
     case 'train': {
@@ -649,7 +690,9 @@ function drawCoco(ctx: CanvasRenderingContext2D, game: Game, x: number, centerY:
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  if (p.cause !== 'water' && p.cause !== 'eagle') shadow(ctx, cx, top + T * 0.72, T * 0.3, T * 0.1);
+  // La sombra se encoge cuando Coco está en el aire (da sensación de altura).
+  const air = Math.max(0.6, 1 - Math.max(0, extraLift) / T);
+  if (p.cause !== 'water' && p.cause !== 'eagle') shadow(ctx, cx, top + T * 0.72, T * 0.3 * air, T * 0.1 * air);
 
   // Transformación: aplastar desde el suelo
   ctx.translate(cx, groundY - extraLift);

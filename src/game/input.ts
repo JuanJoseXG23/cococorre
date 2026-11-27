@@ -19,6 +19,8 @@ export function attachInput(target: HTMLElement, onMove: (d: Direction) => void)
   const onKey = (e: KeyboardEvent) => {
     const dir = KEYS[e.code];
     if (!dir) return;
+    // Con el foco en un botón (menú de pausa), Espacio activa ese botón.
+    if (e.target instanceof Element && e.target.closest('button')) return;
     e.preventDefault();
     if (!e.repeat) onMove(dir);
   };

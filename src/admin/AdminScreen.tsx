@@ -5,6 +5,7 @@ import { AdminRewards } from './AdminRewards';
 import { AdminHistory } from './AdminHistory';
 import { AdminConfig } from './AdminConfig';
 import { BackIcon } from '../components/Icons';
+import { Loading } from '../components/Decorations';
 import type { Nav } from '../App';
 
 type Tab = 'users' | 'rewards' | 'history' | 'config';
@@ -21,8 +22,16 @@ const TABS: [Tab, string][] = [
  * la protección real está en firestore.rules (isAdmin() comprueba /admins/{uid}).
  */
 export function AdminScreen({ nav }: { nav: Nav }) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, adminChecked } = useAuth();
   const [tab, setTab] = useState<Tab>('rewards');
+  // Al recargar en #admin, esperar la comprobación en vez de mostrar "Acceso restringido".
+  if (!adminChecked) {
+    return (
+      <div className="screen">
+        <div className="content"><Loading text="Comprobando permisos..." /></div>
+      </div>
+    );
+  }
 
   if (!isAdmin) {
     return (

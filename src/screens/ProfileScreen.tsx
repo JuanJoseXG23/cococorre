@@ -40,7 +40,7 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <div className="topbar">
           <button className="icon-btn" onClick={() => nav('menu')} aria-label="Volver"><BackIcon /></button>
           <h1>Mi perfil</h1>
-          <span style={{ width: 42 }} />
+          <span style={{ width: 44 }} />
         </div>
         <div className="card center">
           <div style={{ width: 90, margin: '0 auto' }}><CocoFace /></div>

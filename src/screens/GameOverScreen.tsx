@@ -6,6 +6,7 @@ import { Confetti, Loading } from '../components/Decorations';
 import { levelForScore } from '../game/difficulty';
 import { newlyUnlocked } from '../game/characters';
 import { CharacterPreview } from '../components/CharacterPreview';
+import { sfx } from '../game/audio';
 import type { GameResult } from '../game/types';
 import type { Nav } from '../App';
 
@@ -19,6 +20,27 @@ const CAUSES: Record<GameResult['cause'], string> = {
 
 /** Evita registrar la misma partida dos veces (p. ej. con React StrictMode). */
 const submitted = new Map<GameResult, Promise<GameSubmitResult>>();
+
+/** Cuenta animada de 0 al puntaje (sólo presentación; respeta "reducir movimiento"). */
+function useCountUp(target: number, ms = 800) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (target <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setV(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      setV(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
 
 export function GameOverScreen({ result, nav, onPlayAgain }: { result: GameResult; nav: Nav; onPlayAgain: () => void }) {
   const { user, config } = useAuth();
@@ -51,6 +73,9 @@ export function GameOverScreen({ result, nav, onPlayAgain }: { result: GameResul
     if (!saved) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.code === 'Space') {
+        // Si el foco está en otro botón (Recompensas, Ranking...), se respeta ese botón.
+        const el = document.activeElement;
+        if (el instanceof HTMLButtonElement && el !== playAgainRef.current) return;
         e.preventDefault();
         onPlayAgain();
       }
@@ -78,19 +103,35 @@ export function GameOverScreen({ result, nav, onPlayAgain }: { result: GameResul
   const unlocked = saved?.heartsSaved ? newlyUnlocked(saved.heartsBefore, saved.heartsBefore + result.hearts) : [];
   const busy = !saved && !error;
 
+  // Presentación: conteo animado del puntaje y fanfarria al celebrar.
+  const shownScore = useCountUp(result.score);
+  const celebrate = newRecord || unlocked.length > 0;
+  useEffect(() => {
+    if (celebrate) sfx.fanfare();
+  }, [celebrate]);
+  /** Puntos que faltaron para el récord (sólo si no se superó). */
+  const recordGap = saved && !newRecord && saved.previousHighScore > 0 ? saved.previousHighScore - result.score : -1;
+
   return (
     <div className="screen">
-      {(newRecord || unlocked.length > 0) && <Confetti />}
+      {celebrate && <Confetti count={newRecord ? 44 : 30} />}
       <div className="content">
-        <h1 className="gameover-title">Fin del juego</h1>
+        <h1 className="gameover-title">{newRecord ? '¡Nuevo récord!' : 'Fin del juego'}</h1>
         <div className="card">
           <p className="center muted" style={{ marginTop: 0 }}>{CAUSES[result.cause]}</p>
           <div className="center muted">Puntuación</div>
-          <div className="big-score">{result.score}</div>
+          <div className={`big-score ${newRecord ? 'record' : ''}`} aria-label={`${result.score} puntos`}>{shownScore}</div>
           <p className="center muted" style={{ marginBottom: 0 }}>
             Llegaste al nivel {levelForScore(result.score)}
             {result.hearts > 0 && ` · ${result.hearts} ${result.hearts > 1 ? 'corazones' : 'corazón'}`}
           </p>
+          {recordGap === 0 && <p className="record-gap">¡Igualaste tu récord de {saved?.previousHighScore}!</p>}
+          {recordGap > 0 && (
+            <p className="record-gap">
+              Te {recordGap === 1 ? 'faltó' : 'faltaron'} <strong>{recordGap}</strong> {recordGap === 1 ? 'punto' : 'puntos'} para
+              superar tu récord de {saved?.previousHighScore}.
+            </p>
+          )}
 
           {unlocked.map((c) => (
             <div key={c.id} className="unlock-banner">
@@ -138,7 +179,7 @@ export function GameOverScreen({ result, nav, onPlayAgain }: { result: GameResul
         </div>
 
         <div className="menu-buttons">
-          <button ref={playAgainRef} className="btn big block" onClick={onPlayAgain} disabled={busy}>
+          <button ref={playAgainRef} className="btn big block cta" onClick={onPlayAgain} disabled={busy}>
             Volver a jugar
           </button>
           <div className="menu-grid">
@@ -146,6 +187,7 @@ export function GameOverScreen({ result, nav, onPlayAgain }: { result: GameResul
             <button className="btn sage" onClick={() => nav('ranking')} disabled={busy}>Ranking</button>
           </div>
           <button className="btn ghost block" onClick={() => nav('menu')} disabled={busy}>Menú principal</button>
+          <p className="kbd-hint"><kbd>Enter</kbd> o <kbd>Espacio</kbd> para volver a jugar</p>
         </div>
       </div>
     </div>

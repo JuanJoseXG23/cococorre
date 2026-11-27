@@ -39,7 +39,7 @@ export const cococorreGame: GameEntry = {
   tagline: 'Ayuda a Coco a cruzar la ciudad',
   description: 'Calles, ríos y trenes. Gana puntos para tus recompensas y recoge corazones para desbloquear personajes.',
   screen: 'cococorre',
-  theme: { from: '#d9f0e3', to: '#f8eaef', accent: '#d4849a', accentDark: '#b4677d' },
+  theme: { from: '#d9f0e3', to: '#f8eaef', accent: '#b8506f', accentDark: '#8a3852' },
   Cover,
   Progress,
 };

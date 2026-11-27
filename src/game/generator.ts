@@ -49,6 +49,8 @@ export class LaneGenerator {
   private queue: LaneType[] = [];
   private lastType: LaneType = 'grass';
   private lastRiverDir = 1;
+  /** Columnas con hojas del último río quieto (null si el carril anterior no lo era). */
+  private stillCols: number[] | null = null;
   /** Columna que siempre queda libre de árboles para garantizar un camino. */
   private pathCol = Math.floor(COLS / 2);
 
@@ -66,16 +68,19 @@ export class LaneGenerator {
     if (row <= 4) return this.grass(row, true);
     if (this.queue.length === 0) this.planGroup(row);
     const type = this.queue.shift()!;
+    const prevType = this.lastType;
+    const prevStill = this.stillCols;
+    this.stillCols = null;
     this.lastType = type;
     switch (type) {
       case 'road':
         return this.road(row);
       case 'river':
-        return this.river(row);
+        return this.river(row, prevType, prevStill !== null);
       case 'rail':
         return this.rail(row);
       default:
-        return this.grass(row, false);
+        return this.grass(row, false, prevStill);
     }
   }
 
@@ -106,13 +111,20 @@ export class LaneGenerator {
     this.queue.push(...Array(count).fill(type));
   }
 
-  private grass(row: number, start: boolean): Lane {
+  private grass(row: number, start: boolean, lilyCols: number[] | null = null): Lane {
     const lane = baseLane(row, 'grass');
     const d = this.d(row);
-    this.pathCol = Math.min(COLS - 1, Math.max(0, this.pathCol + randInt(-1, 1)));
+    // El camino libre se mueve como mucho una columna por fila. La columna
+    // anterior también queda libre: así siempre se puede subir y luego ir de
+    // lado (nunca hay un callejón sin salida entre dos filas de pasto).
+    // Las filas del inicio y las decorativas de atrás no mueven el camino.
+    const prevPath = this.pathCol;
+    if (!start) this.pathCol = Math.min(COLS - 1, Math.max(0, this.pathCol + randInt(-1, 1)));
     const density = start ? 0 : 0.15 + 0.15 * d;
     for (let c = 0; c < COLS; c++) {
-      if (c === this.pathCol) continue;
+      if (c === this.pathCol || c === prevPath) continue;
+      // Tras un río de hojas quietas, enfrente de cada hoja no hay árbol.
+      if (lilyCols?.includes(c)) continue;
       if (start && row === 0 && (c === 0 || c === COLS - 1)) lane.trees.add(c);
       else if (Math.random() < density) lane.trees.add(c);
     }
@@ -148,15 +160,20 @@ export class LaneGenerator {
     return lane;
   }
 
-  private river(row: number): Lane {
+  private river(row: number, prevType: LaneType, prevStill: boolean): Lane {
     const lane = baseLane(row, 'river');
     const d = this.d(row);
     // Algunos ríos tienen hojas de lirio quietas (más comunes al inicio).
-    if (Math.random() < 0.3 - 0.2 * d) {
+    // Nunca dos seguidos: las hojas de uno podrían no coincidir con las del otro.
+    if (!prevStill && Math.random() < 0.3 - 0.2 * d) {
       lane.speed = 0;
       const cols = [...Array(COLS).keys()].filter(() => Math.random() < 0.45);
       if (cols.length < 3) cols.push(0, Math.floor(COLS / 2), COLS - 1);
-      for (const c of new Set(cols)) lane.movers.push({ kind: 'lily', x: c, len: 1, color: '#7fb98a' });
+      // Viniendo del pasto, siempre hay una hoja frente al camino libre.
+      if (prevType === 'grass') cols.push(this.pathCol);
+      const unique = [...new Set(cols)];
+      for (const c of unique) lane.movers.push({ kind: 'lily', x: c, len: 1, color: '#7fb98a' });
+      this.stillCols = unique;
       return lane;
     }
     this.lastRiverDir = -this.lastRiverDir;

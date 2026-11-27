@@ -37,7 +37,8 @@ export function CharacterPreview({ skin, size = 64, animate = false }: { skin: C
       drawPet(ctx, skin, size / 2, size * 0.95 - lift, T, { facing, time, hop });
     };
 
-    if (!animate) {
+    // Con "reducir movimiento" activado se muestra el retrato quieto.
+    if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       draw(0);
       return;
     }

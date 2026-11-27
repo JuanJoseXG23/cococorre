@@ -183,6 +183,7 @@ Las reglas incluyen pruebas automáticas en `tests/rules.test.mjs` (21 grupos de
 | Avanzar | ⬆️ / W / Espacio | Tocar la pantalla o deslizar ↑ |
 | Retroceder | ⬇️ / S | Deslizar ↓ |
 | Izquierda / derecha | ⬅️ ➡️ / A D | Deslizar ← → |
+| Pausa | P / Esc | Botón ⏸ |
 
 - **+1 punto** por cada fila nueva alcanzada, **+3** por cada ❤️ recogido.
 - Carreteras 🚗, ríos 🌊 (hay que saltar sobre troncos u hojas), vías de tren 🚆 (el semáforo parpadea antes de que pase el tren).

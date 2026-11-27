@@ -33,7 +33,7 @@ export function MenuScreen({ nav }: { nav: Nav }) {
         <div className="topbar">
           <button className="icon-btn" onClick={() => nav('menu')} aria-label="Volver al menú de juegos"><BackIcon /></button>
           <span className="muted" style={{ fontWeight: 500 }}>Menú de juegos</span>
-          <span style={{ width: 42 }} />
+          <span style={{ width: 44 }} />
         </div>
         <Logo />
         <p className="welcome">{config.welcomeMessage}</p>
@@ -45,7 +45,7 @@ export function MenuScreen({ nav }: { nav: Nav }) {
         </div>
 
         <div className="menu-buttons">
-          <button className="btn big block" onClick={() => nav('game')}>Jugar</button>
+          <button className="btn big block cta" onClick={() => nav('game')}>Jugar</button>
           <div className="menu-grid">
             <button className="btn sand" onClick={() => nav('rewards')}>Recompensas</button>
             <button className="btn sage" onClick={() => nav('ranking')}>Ranking</button>
@@ -86,6 +86,23 @@ export function MenuScreen({ nav }: { nav: Nav }) {
             Recoge corazones en el camino para desbloquear nuevos personajes. Toca uno bloqueado para verlo.
           </p>
         </div>
+
+        <details className="card howto">
+          <summary>Cómo se juega</summary>
+          <ul className="howto-list">
+            <li>
+              <b>Avanzar:</b> toca la pantalla o pulsa <kbd>↑</kbd>, <kbd>W</kbd> o <kbd>Espacio</kbd>.
+            </li>
+            <li>
+              <b>Lados y atrás:</b> desliza el dedo en esa dirección, o usa las flechas / <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.
+            </li>
+            <li><b>Puntos:</b> +1 por cada fila nueva y +3 por cada corazón.</li>
+            <li><b>Río:</b> cruza saltando sobre troncos y hojas; si caes al agua, se acaba.</li>
+            <li><b>Tren:</b> cuando la vía parpadea en rojo, ¡espera! Las flechas muestran por dónde viene.</li>
+            <li><b>No te quedes atrás:</b> la ola de corazones persigue a Coco si se detiene mucho.</li>
+            <li>Al terminar, tus puntos se suman solos a tu saldo. <kbd>P</kbd> o <kbd>Esc</kbd> pausa.</li>
+          </ul>
+        </details>
 
         <button className="btn ghost block" onClick={() => nav('menu')}>Volver al menú de juegos</button>
         <button className="link-btn" onClick={() => void logout()}>Cerrar sesión</button>

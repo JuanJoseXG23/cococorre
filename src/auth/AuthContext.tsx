@@ -17,6 +17,8 @@ interface AuthState {
   retryProfile: () => Promise<void>;
   /** Verificado contra /admins/{uid} en Firestore (y protegido por las reglas). */
   isAdmin: boolean;
+  /** false mientras aún se está comprobando si la cuenta es administradora. */
+  adminChecked: boolean;
   config: GameConfig;
   loading: boolean;
   /** true si la conexión con Firebase tarda demasiado (para mostrar ayuda). */
@@ -39,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileError, setProfileError] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminChecked, setAdminChecked] = useState(false);
   const [config, setConfig] = useState<GameConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
   const [slow, setSlow] = useState(false);
@@ -108,9 +111,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
     // Nunca bloquear la pantalla de carga para siempre.
     const timer = setTimeout(() => setLoading(false), 6000);
-    void checkIsAdmin(user.uid).then(setIsAdmin);
-    void loadGameConfig().then(setConfig);
+    // `active` evita aplicar la respuesta de una sesión anterior si se cambió de cuenta.
+    let active = true;
+    setAdminChecked(false);
+    void checkIsAdmin(user.uid).then((a) => {
+      if (!active) return;
+      setIsAdmin(a);
+      setAdminChecked(true);
+    });
+    void loadGameConfig().then((c) => {
+      if (active) setConfig(c);
+    });
     return () => {
+      active = false;
       unsub();
       clearTimeout(timer);
       clearTimeout(repairTimer);
@@ -127,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, profileError, retryProfile, isAdmin, config, loading, slow, reloadConfig }}
+      value={{ user, profile, profileError, retryProfile, isAdmin, adminChecked, config, loading, slow, reloadConfig }}
     >
       {children}
     </AuthContext.Provider>

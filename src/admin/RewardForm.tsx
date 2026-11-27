@@ -3,6 +3,7 @@ import type { RewardInput } from '../firebase/rewards';
 import { DIFFICULTY_LABELS, type RewardDifficulty } from '../firebase/types';
 import { RewardImage } from '../components/RewardImage';
 import { imageFileToDataUrl } from './imageUtils';
+import { friendlyError } from '../firebase/errors';
 
 const EMOJIS = ['🎁', '🤗', '💋', '🍫', '⚽', '🍦', '🍕', '🎬', '💐', '🌹', '☕', '🍰', '💆‍♀️', '🧸', '✈️', '🏖️', '🎮', '🍿', '💌', '🌮'];
 
@@ -39,11 +40,15 @@ export function RewardForm({ initial, nextOrder, onSave, onCancel }: Props) {
     setError('');
     if (!r.name.trim()) return setError('Escribe un nombre.');
     if (!Number.isInteger(r.cost) || r.cost < 0) return setError('El costo debe ser un número entero positivo.');
+    if (r.cost > 1_000_000) return setError('El costo máximo es 1.000.000 de puntos.');
+    // Las reglas sólo dejan reclamar recompensas con orden mayor que 0.
+    if (!Number.isInteger(r.order) || r.order < 1) return setError('El orden debe ser 1 o mayor.');
+    if (!r.image.trim()) return setError('Elige un emoji o una imagen.');
     setBusy(true);
     try {
       await onSave({ ...r, name: r.name.trim(), description: r.description.trim() });
     } catch (err) {
-      setError((err as Error).message || 'No se pudo guardar.');
+      setError(friendlyError(err));
       setBusy(false);
     }
   };
@@ -102,7 +107,7 @@ export function RewardForm({ initial, nextOrder, onSave, onCancel }: Props) {
                 <button type="button" key={em} className={r.image === em ? 'selected' : ''} onClick={() => set('image', em)}>{em}</button>
               ))}
             </div>
-            <input className="input" placeholder="…o pega un emoji / URL https://" value={r.image.startsWith('data:') ? '(imagen subida)' : r.image} onChange={(e) => set('image', e.target.value)} />
+            <input className="input" placeholder="…o pega un emoji / URL https://" value={r.image.startsWith('data:') ? '(imagen subida)' : r.image} onChange={(e) => set('image', e.target.value.replace('(imagen subida)', ''))} />
             <label className="btn ghost small" style={{ alignSelf: 'flex-start' }}>
               Subir imagen
               <input type="file" accept="image/*" hidden onChange={(e) => void onFile(e.target.files?.[0])} />

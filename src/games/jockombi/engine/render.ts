@@ -120,9 +120,31 @@ export class Renderer {
 
   constructor(private ctx: Ctx) {}
 
+  /** Márgenes seguros (notch) en px CSS, para no dibujar la interfaz debajo de él. */
+  private safe = { top: 0, left: 0, right: 0 };
+
   setView(v: View) {
     this.v = v;
     this.sprites.setScale(v.dpr * v.scale);
+    this.readSafeArea();
+  }
+
+  /**
+   * Lee las variables --safe-* de global.css (env(safe-area-inset-*)). Sólo se
+   * llama al cambiar el tamaño; si algo falla, los márgenes quedan en 0.
+   */
+  private readSafeArea() {
+    try {
+      if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return;
+      const cs = getComputedStyle(document.documentElement);
+      const px = (name: string) => {
+        const n = parseFloat(cs.getPropertyValue(name));
+        return Number.isFinite(n) ? clamp(n, 0, 80) : 0;
+      };
+      this.safe = { top: px('--safe-top'), left: px('--safe-left'), right: px('--safe-right') };
+    } catch {
+      /* sin DOM (pruebas): márgenes en 0 */
+    }
   }
 
   draw(w: World, best: number) {
@@ -917,13 +939,16 @@ export class Renderer {
     }
 
     // Panel: jauría + distancia
-    const x = 12;
-    const y = 12;
+    const x = 12 + this.safe.left;
+    const y = 12 + this.safe.top;
     const pw = compact ? 150 : 190;
     const ph = compact ? 62 : 74;
-    ctx.fillStyle = 'rgba(22, 18, 38, 0.62)';
+    ctx.fillStyle = 'rgba(22, 18, 38, 0.7)';
     rr(ctx, x, y, pw, ph, 16);
     ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.stroke();
     // icono: Jocko
     const ix = x + (compact ? 26 : 32);
     const iy = y + ph / 2;
@@ -971,8 +996,8 @@ export class Renderer {
       const spec = POWERS[w.power.kind];
       const bw = compact ? 130 : 170;
       const bx = compact ? x : W / 2 - bw / 2;
-      const by = compact ? rowY + 12 : 14;
-      ctx.fillStyle = 'rgba(22, 18, 38, 0.62)';
+      const by = compact ? rowY + 12 : 14 + this.safe.top;
+      ctx.fillStyle = 'rgba(22, 18, 38, 0.7)';
       rr(ctx, bx, by, bw, 38, 12);
       ctx.fill();
       ctx.fillStyle = spec.color;
@@ -994,7 +1019,7 @@ export class Renderer {
     // Aviso de vehículo en sentido contrario
     if (w.incoming && Math.sin(w.time * 14) > -0.3) {
       const vy = (v.groundY - w.incoming.h / 2) * v.scale;
-      const ax = W - 18;
+      const ax = W - 18 - this.safe.right;
       ctx.fillStyle = '#e8434f';
       ctx.beginPath();
       ctx.moveTo(ax, vy - 22);

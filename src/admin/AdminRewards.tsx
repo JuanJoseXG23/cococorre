@@ -48,9 +48,10 @@ export function AdminRewards() {
       for (const r of rewards ?? []) {
         if (!ids.has(r.id) && r.active) await updateReward(r.id, { active: false });
       }
-      setConfirmSeed(false);
     } finally {
+      // Se cierra aunque falle: el mensaje de error está detrás de la ventana.
       setSeeding(false);
+      setConfirmSeed(false);
     }
   });
 
@@ -150,8 +151,12 @@ export function AdminRewards() {
             <button
               className="btn danger"
               onClick={() => void run(async () => {
-                await deleteReward(deleting.id);
-                setDeleting(null);
+                // Se cierra aunque falle: el mensaje de error está detrás de la ventana.
+                try {
+                  await deleteReward(deleting.id);
+                } finally {
+                  setDeleting(null);
+                }
               })}
             >
               Eliminar
