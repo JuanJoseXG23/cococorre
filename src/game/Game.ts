@@ -30,6 +30,8 @@ export interface GameOptions {
   goalRow?: number;
   /** Puntos extra para el calculo de dificultad (empezar en un nivel mas alto). */
   difficultyOffset?: number;
+  /** Modo evento: el gallinazo huye por delante y se le atrapa en `goalRow`. */
+  chaseTarget?: boolean;
 }
 
 export interface Player {
@@ -92,6 +94,8 @@ export class Game {
   alive = true;
   /** true al llegar a la meta (modo evento): el mundo se detiene. */
   won = false;
+  /** Fila donde vuela el gallinazo perseguido (null si no hay persecucion). */
+  targetRow: number | null = null;
   started = false;
 
   private ctx: CanvasRenderingContext2D;
@@ -112,6 +116,7 @@ export class Game {
     if (!ctx) throw new Error('Canvas 2D no disponible');
     this.ctx = ctx;
     this.generator = new LaneGenerator(opts.speedMultiplier, (row) => row + this.hearts * HEART_BONUS + (opts.difficultyOffset ?? 0));
+    if (opts.chaseTarget && opts.goalRow !== undefined) this.targetRow = Math.min(opts.goalRow, 6);
     this.ensureLanes();
     this.detachInput = attachInput(canvas, (d) => this.move(d));
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -229,6 +234,10 @@ export class Game {
       return;
     }
     if (this.bump > 0) this.bump -= dt;
+    // El gallinazo se mantiene unas filas por delante hasta que se cansa en la meta.
+    if (this.targetRow !== null && this.opts.goalRow !== undefined) {
+      this.targetRow = Math.min(this.opts.goalRow, Math.max(this.targetRow, this.player.row + 6));
+    }
     if (this.started && this.alive) this.elapsed += dt;
     this.updateLanes(dt);
     this.updatePlayer(dt);

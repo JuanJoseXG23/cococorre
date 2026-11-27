@@ -1,6 +1,7 @@
 import type { Game } from './Game';
 import { COLS, type Lane, type Mover } from './types';
-import type { CharacterSkin } from './characters';
+import { CHARACTERS, type CharacterSkin } from './characters';
+import { drawGallinazo } from './gallinazo';
 
 export interface View {
   W: number;
@@ -124,6 +125,30 @@ export function drawScene(ctx: CanvasRenderingContext2D, game: Game, v: View) {
     }
   }
   ctx.globalAlpha = 1;
+
+  // Evento: el gallinazo huye por delante con Coco en las garras.
+  if (game.targetRow !== null) {
+    const tx = sx(COLS / 2 + Math.sin(game.time * 1.3) * 1.6);
+    const groundY = v.baseY - (game.targetRow - game.camRow) * T;
+    const caught = game.won;
+    const hover = caught ? T * 0.55 : T * 1.25 + Math.sin(game.time * 3) * T * 0.12;
+    const size = T / 38;
+    shadow(ctx, tx, groundY - T * 0.1, T * 0.7, T * 0.16);
+    if (caught) {
+      // Atrapado: suelta a Coco, que cae a salvo al lado.
+      drawPet(ctx, CHARACTERS[0], tx - T * 1.1, groundY, T, { facing: 'down', time: game.time * 2, hop: -1 });
+    } else {
+      drawPet(ctx, CHARACTERS[0], tx - size * 2, groundY - hover + size * 62, T * 0.95, { facing: 'down', time: game.time * 2.2, hop: -1 });
+    }
+    drawGallinazo(ctx, tx, groundY - hover, size, Math.sin(game.time * (caught ? 22 : 12)), 1);
+    if (caught) {
+      ctx.fillStyle = '#e23b5a';
+      ctx.font = `700 ${Math.round(T * 0.7)}px Fredoka, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('!', tx + size * 30, groundY - hover - size * 30);
+      ctx.textAlign = 'left';
+    }
+  }
 
   // 4) Ola de corazones que persigue a Coco
   drawChase(ctx, game, v);
@@ -459,7 +484,7 @@ function pointyEar(ctx: CanvasRenderingContext2D, cx: number, baseY: number, w: 
 }
 
 /**
- * María Isabel (evento): una chica de pelo rojo largo, con vestido y moño.
+ * María Isabel (evento): una chica de pelo rojo largo, con camisa, jean y moño.
  * Misma escala y estilo redondeado que las mascotas.
  */
 function drawGirl(ctx: CanvasRenderingContext2D, s: CharacterSkin, cx: number, groundY: number, T: number, pose: PetPose) {
@@ -479,34 +504,43 @@ function drawGirl(ctx: CanvasRenderingContext2D, s: CharacterSkin, cx: number, g
     ellipse(ctx, cx - side * T * 0.07 + sway, headY + T * 0.12, T * 0.19, T * 0.22, hairShade);
   }
 
-  // Piernas y zapatos
-  ellipse(ctx, cx - T * 0.065 + swing, groundY - T * 0.07, T * 0.035, T * 0.075, skin);
-  ellipse(ctx, cx + T * 0.065 - swing, groundY - T * 0.07, T * 0.035, T * 0.075, skin);
-  ellipse(ctx, cx - T * 0.065 + swing + side * T * 0.015, groundY - T * 0.015, T * 0.055, T * 0.028, s.collar);
-  ellipse(ctx, cx + T * 0.065 - swing + side * T * 0.015, groundY - T * 0.015, T * 0.055, T * 0.028, s.collar);
+  // Jean: caderas y piernas
+  const jean = s.accent;
+  ellipse(ctx, cx - T * 0.06 + swing, groundY - T * 0.12, T * 0.052, T * 0.125, jean);
+  ellipse(ctx, cx + T * 0.06 - swing, groundY - T * 0.12, T * 0.052, T * 0.125, jean);
+  ellipse(ctx, cx, groundY - T * 0.235, T * 0.118, T * 0.062, jean);
+  // Zapatos
+  ellipse(ctx, cx - T * 0.06 + swing + side * T * 0.015, groundY - T * 0.015, T * 0.058, T * 0.028, s.collar);
+  ellipse(ctx, cx + T * 0.06 - swing + side * T * 0.015, groundY - T * 0.015, T * 0.058, T * 0.028, s.collar);
 
-  // Brazos (detrás del vestido)
-  ellipse(ctx, cx - T * 0.15, groundY - T * 0.3 - swing * 0.5, T * 0.032, T * 0.085, skin, 0.35);
-  ellipse(ctx, cx + T * 0.15, groundY - T * 0.3 + swing * 0.5, T * 0.032, T * 0.085, skin, -0.35);
+  // Brazos: manga corta de la camisa y antebrazo
+  for (const d of [-1, 1]) {
+    const lift = d * swing * 0.5;
+    ellipse(ctx, cx + d * T * 0.145, groundY - T * 0.27 + lift, T * 0.028, T * 0.075, skin, -d * 0.3);
+    ellipse(ctx, cx + d * T * 0.128, groundY - T * 0.365 + lift, T * 0.045, T * 0.05, s.body, -d * 0.3);
+  }
 
-  // Vestido acampanado con borde claro
+  // Camisa entallada en la cintura
   ctx.fillStyle = s.body;
   ctx.beginPath();
-  ctx.moveTo(cx - T * 0.1, groundY - T * 0.43);
-  ctx.lineTo(cx + T * 0.1, groundY - T * 0.43);
-  ctx.quadraticCurveTo(cx + T * 0.17, groundY - T * 0.28, cx + T * 0.2, groundY - T * 0.13);
-  ctx.quadraticCurveTo(cx, groundY - T * 0.08, cx - T * 0.2, groundY - T * 0.13);
-  ctx.quadraticCurveTo(cx - T * 0.17, groundY - T * 0.28, cx - T * 0.1, groundY - T * 0.43);
+  ctx.moveTo(cx - T * 0.115, groundY - T * 0.43);
+  ctx.lineTo(cx + T * 0.115, groundY - T * 0.43);
+  ctx.quadraticCurveTo(cx + T * 0.075, groundY - T * 0.31, cx + T * 0.118, groundY - T * 0.225);
+  ctx.quadraticCurveTo(cx, groundY - T * 0.2, cx - T * 0.118, groundY - T * 0.225);
+  ctx.quadraticCurveTo(cx - T * 0.075, groundY - T * 0.31, cx - T * 0.115, groundY - T * 0.43);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = s.accent;
-  ctx.lineWidth = Math.max(1.5, T * 0.03);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - T * 0.185, groundY - T * 0.14);
-  ctx.quadraticCurveTo(cx, groundY - T * 0.095, cx + T * 0.185, groundY - T * 0.14);
-  ctx.stroke();
-  ctx.lineCap = 'butt';
+  if (f !== 'up') {
+    // Escote en V y un corazoncito bordado
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.moveTo(cx - T * 0.045 + side * T * 0.03, groundY - T * 0.432);
+    ctx.lineTo(cx + T * 0.045 + side * T * 0.03, groundY - T * 0.432);
+    ctx.lineTo(cx + side * T * 0.03, groundY - T * 0.375);
+    ctx.closePath();
+    ctx.fill();
+    ellipse(ctx, cx + T * 0.045 + side * T * 0.03, groundY - T * 0.33, T * 0.016, T * 0.014, s.collar);
+  }
 
   if (f === 'up') {
     // De espaldas: el pelo rojo cubre la cabeza y cae por la espalda.

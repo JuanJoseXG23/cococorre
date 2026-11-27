@@ -9,20 +9,24 @@ import { PLAYER_NAME } from '../config';
 import type { Nav } from '../platform/navigation';
 import { Cutscene } from './Cutscene';
 import { RescueRun } from './RescueRun';
+import { JockoRun } from './JockoRun';
 import { CipherPuzzle, LockPuzzle, NestsPuzzle } from './puzzles';
-import { CLUES, EVENT_TITLE, FINAL_STAGE, RUN_GOALS, STAGE_COUNT, loadStage, resetEvent, saveStage } from './eventState';
+import { CITY_GOAL_M, CLUES, EVENT_TITLE, FINAL_STAGE, RUN_GOALS, STAGE_COUNT, loadStage, resetEvent, saveStage } from './eventState';
 
 type View = 'intro' | 'play' | 'clue' | 'final';
 
-const STAGE_NAMES = ['Tras las plumas', 'La nota del gallinazo', 'Los tres nidos', 'El candado del sendero', '¡Al nido!'];
+const STAGE_NAMES = ['Tras las plumas', 'La nota del gallinazo', 'Los tres nidos', 'El candado del sendero', 'La ciudad zombi', '¡Atrapa al gallinazo!'];
 
 /** Lo que se cuenta al encontrar cada trozo de la tarjeta (tras las etapas 0 a 3). */
 const CLUE_STORY = [
   'Al final del rastro de plumas hay un trozo de tarjeta rota. El gallinazo debió romperla al escapar… Y junto a él, un papelito arrugado.',
   '¡La nota decía la verdad! Allá a lo lejos se ve el árbol más alto. Pegado a la nota venía otro trozo de la tarjeta.',
   '¡Ahí estaba la llave! Y debajo de ella, escondido entre las ramitas, otro trozo de la tarjeta.',
-  '¡Clac! El candado se abre y de adentro cae el último trozo. En la cima ya se ve la guarida del gallinazo… ¡a correr!',
+  '¡Clac! El candado se abre y de adentro cae el último trozo. El gallinazo te vio y salió volando con Coco… ¡directo a la ciudad de los perritos zombis! Pero ahí vive un amigo: Jocko. Su jauría va a correr por ti.',
 ];
+
+/** Lo que pasa al salir de la ciudad zombi (etapa 4), antes de la carrera final. */
+const CITY_STORY = '¡La jauría de Jocko no lo dejó descansar ni un segundo! El gallinazo, agotado, vuela bajito hacia el campo con Coco en las garras. Ya casi no puede más… ahora te toca a ti: ¡salta hasta alcanzarlo!';
 
 /**
  * Evento especial «Se han robado a Coco»: anuncio con la animación del robo,
@@ -77,13 +81,18 @@ export function EventScreen({ nav, onDone }: { nav: Nav; onDone: () => void }) {
     );
   }
 
-  if (view === 'play' && (stage === 0 || stage === 4)) {
+  if (view === 'play' && stage === 4) {
+    return <JockoRun title={STAGE_NAMES[4]} goal={CITY_GOAL_M} onWin={solved} onExit={() => setView('intro')} />;
+  }
+
+  if (view === 'play' && (stage === 0 || stage === 5)) {
     return (
       <RescueRun
         key={stage}
         title={STAGE_NAMES[stage]}
         goal={stage === 0 ? RUN_GOALS.chase : RUN_GOALS.nest}
-        difficulty={stage === 0 ? 0 : 100}
+        difficulty={stage === 0 ? 0 : 90}
+        chase={stage === 5}
         onWin={solved}
         onExit={() => setView('intro')}
       />
@@ -101,21 +110,31 @@ export function EventScreen({ nav, onDone }: { nav: Nav; onDone: () => void }) {
   }
 
   if (view === 'clue') {
-    const clue = CLUES[stage];
+    // Las etapas 0 a 3 dan un trozo de tarjeta; la ciudad zombi (4) sólo cuenta la historia.
+    const clue = stage < CLUES.length ? CLUES[stage] : null;
     return (
-      <Shell stage={stage} found={stage + 1}>
+      <Shell stage={stage} found={Math.min(CLUES.length, stage + 1)}>
         <div className="center">
-          <h2 className="ev-found-title">¡Encontraste un trozo de tarjeta!</h2>
-          <div className="ev-piece big"><span aria-hidden>{clue.icon}</span>{clue.text}</div>
-          <p>{CLUE_STORY[stage]}</p>
-          <p className="muted" style={{ fontSize: '0.92rem' }}>
-            {stage + 1 < CLUES.length
-              ? `Llevas ${stage + 1} de ${CLUES.length} trozos. ¿Qué dirá la tarjeta completa?`
-              : 'Ya tienes los 4 trozos… pero primero, ¡Coco!'}
-          </p>
+          {clue ? (
+            <>
+              <h2 className="ev-found-title">¡Encontraste un trozo de tarjeta!</h2>
+              <div className="ev-piece big"><span aria-hidden>{clue.icon}</span>{clue.text}</div>
+              <p>{CLUE_STORY[stage]}</p>
+              <p className="muted" style={{ fontSize: '0.92rem' }}>
+                {stage + 1 < CLUES.length
+                  ? `Llevas ${stage + 1} de ${CLUES.length} trozos. ¿Qué dirá la tarjeta completa?`
+                  : 'Ya tienes los 4 trozos… pero primero, ¡Coco!'}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="ev-found-title">¡El gallinazo está agotado!</h2>
+              <p>{CITY_STORY}</p>
+            </>
+          )}
         </div>
         <button className="btn big block cta" onClick={nextStage} autoFocus>
-          {stage === 3 ? '¡Subir al nido!' : 'Seguir la pista'}
+          {stage === 3 ? '¡A la ciudad zombi!' : stage === 4 ? '¡Atrapar al gallinazo!' : 'Seguir la pista'}
         </button>
       </Shell>
     );
@@ -141,7 +160,7 @@ export function EventScreen({ nav, onDone }: { nav: Nav; onDone: () => void }) {
             para traer a Coco de vuelta.
           </p>
           <p className="muted" style={{ fontSize: '0.92rem', marginBottom: 0 }}>
-            {STAGE_COUNT} etapas · unos 8 minutos · mientras Coco no aparezca, el arcade queda cerrado.
+            {STAGE_COUNT} etapas · unos 9 minutos · mientras Coco no aparezca, el arcade queda cerrado.
           </p>
         </div>
         <button className="btn big block cta" onClick={start} autoFocus>
@@ -217,7 +236,7 @@ function Finale({ invite, onBack, onReset }: { invite: string; onBack: () => voi
         <Cutscene scene="rescue" className="ev-scene" />
         <div className="card ev-card center">
           <p>
-            El gallinazo salió volando del susto y Coco saltó directo a tus brazos.
+            ¡Lo alcanzaste! El gallinazo soltó a Coco, salió volando del susto y Coco saltó directo a tus brazos.
             Ya está a salvo, moviendo la colita.
           </p>
           <p style={{ marginBottom: 6 }}>Y los cuatro trozos de tarjeta por fin encajan:</p>

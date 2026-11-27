@@ -282,3 +282,22 @@
 @media (prefers-reduced-motion: reduce) {
   .ev-alert, .ev-piece.big, .ev-ticket, .ev-ticket-heart { animation: none; }
 }
+
+/* ---------- Persecución en la ciudad zombi ---------- */
+.ev-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(320px, calc(100vw - 24px));
+  padding: 8px 14px 9px;
+  background: rgba(22, 18, 38, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  pointer-events: none;
+}
+.ev-bottom .ev-hud-title { color: #b9f59a; }
+.ev-bottom .ev-hud-left { color: #e6e0f5; }
+.ev-bottom .ev-track { background: rgba(255, 255, 255, 0.18); }
+.ev-bottom .ev-track-fill { background: linear-gradient(90deg, #7ed957, #ffd84d); }
+.ev-bottom ~ .hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px); }

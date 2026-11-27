@@ -20,6 +20,8 @@ interface Props {
   goal: number;
   /** Puntos extra de dificultad (0 = nivel 1). */
   difficulty: number;
+  /** true = el gallinazo huye por delante y hay que alcanzarlo. */
+  chase?: boolean;
   onWin: () => void;
   onExit: () => void;
 }
@@ -29,7 +31,7 @@ interface Props {
  * No suma puntos ni corazones al perfil. Al chocar se reintenta de inmediato,
  * las veces que haga falta.
  */
-export function RescueRun({ title, goal, difficulty, onWin, onExit }: Props) {
+export function RescueRun({ title, goal, difficulty, chase, onWin, onExit }: Props) {
   const { config } = useAuth();
   const [attempt, setAttempt] = useState(0);
   return (
@@ -38,6 +40,7 @@ export function RescueRun({ title, goal, difficulty, onWin, onExit }: Props) {
       title={title}
       goal={goal}
       difficulty={difficulty}
+      chase={chase}
       speed={Math.min(1, config.speedMultiplier || 1)}
       onWin={onWin}
       onExit={onExit}
@@ -46,7 +49,7 @@ export function RescueRun({ title, goal, difficulty, onWin, onExit }: Props) {
   );
 }
 
-function RunAttempt({ title, goal, difficulty, speed, onWin, onExit, onRetry }: Props & { speed: number; onRetry: () => void }) {
+function RunAttempt({ title, goal, difficulty, chase, speed, onWin, onExit, onRetry }: Props & { speed: number; onRetry: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [row, setRow] = useState(0);
   const [failed, setFailed] = useState<DeathCause | null>(null);
@@ -64,6 +67,7 @@ function RunAttempt({ title, goal, difficulty, speed, onWin, onExit, onRetry }: 
       skin: MARIA_ISABEL,
       goalRow: goal,
       difficultyOffset: difficulty,
+      chaseTarget: chase,
       callbacks: {
         onScore: () => setShowHint(false),
         onRow: setRow,
@@ -125,7 +129,7 @@ function RunAttempt({ title, goal, difficulty, speed, onWin, onExit, onRetry }: 
             <div className="ev-track-fill" style={{ width: `${pct}%` }} />
             <span className="ev-track-goal" aria-hidden>🪶</span>
           </div>
-          <div className="ev-hud-left">{won ? '¡Llegaste!' : left === 1 ? 'Falta 1 paso' : `Faltan ${left} pasos`}</div>
+          <div className="ev-hud-left">{won ? (chase ? '¡Lo atrapaste!' : '¡Llegaste!') : left === 1 ? 'Falta 1 paso' : `Faltan ${left} pasos`}</div>
         </div>
         <div className="hud-actions">
           <button className="icon-btn" onClick={toggleMute} aria-label={muted ? 'Activar sonido' : 'Silenciar'}>
@@ -144,7 +148,7 @@ function RunAttempt({ title, goal, difficulty, speed, onWin, onExit, onRetry }: 
           <div className="card center" style={{ width: '100%', maxWidth: 340 }}>
             <h2>¡Ay!</h2>
             <p className="muted">{CAUSES[failed]}</p>
-            <p style={{ marginTop: 0 }}>Coco te necesita. ¡Otra vez!</p>
+            <p style={{ marginTop: 0 }}>{chase ? '¡El gallinazo se escapa! Otra vez.' : 'Coco te necesita. ¡Otra vez!'}</p>
             <div className="menu-buttons">
               <button className="btn big block cta" data-retry="1" onClick={onRetry} autoFocus>Reintentar</button>
               <button className="btn ghost block" onClick={onExit}>Salir</button>

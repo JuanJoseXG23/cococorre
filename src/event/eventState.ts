@@ -6,20 +6,23 @@
  * el evento. El avance se guarda en este dispositivo (localStorage), así que
  * no hace falta cambiar las reglas de Firestore.
  *
- * Etapas (unos 8 minutos en total):
+ * Etapas (unos 9 minutos en total):
  *   0  Carrera «Tras las plumas»      (motor de CoCoCorre con María Isabel)
  *   1  Acertijo «La nota del gallinazo» (mensaje cifrado)
  *   2  Acertijo «Los tres nidos»        (lógica: sólo un letrero dice la verdad)
  *   3  Acertijo «El candado del sendero» (código de 3 números)
- *   4  Carrera «¡Al nido!»             (más difícil)
- *   5  Final: rescate e invitación
+ *   4  Persecución «La ciudad zombi»   (motor de Jockombi: la jauría tras el gallinazo)
+ *   5  Carrera «¡Atrapa al gallinazo!» (CoCoCorre, con el gallinazo huyendo delante)
+ *   6  Final: rescate e invitación
  */
 export const EVENT_TITLE = 'Se han robado a Coco';
-export const STAGE_COUNT = 5;
-export const FINAL_STAGE = 5;
+export const STAGE_COUNT = 6;
+export const FINAL_STAGE = 6;
 
 /** Filas que hay que avanzar en cada carrera. */
-export const RUN_GOALS = { chase: 32, nest: 36 } as const;
+export const RUN_GOALS = { chase: 30, nest: 34 } as const;
+/** Metros de la persecución en la ciudad zombi (unos 35 segundos). */
+export const CITY_GOAL_M = 420;
 
 export interface Clue {
   icon: string;
@@ -35,7 +38,8 @@ export const CLUES: Clue[] = [
   { icon: '💌', text: '…iremos a un lugar que nos encanta.' },
 ];
 
-const key = (uid: string) => `cococorre.evento.rescate.${uid}`;
+// «rescate2»: la versión con 6 etapas (el avance de la primera versión no se reutiliza).
+const key = (uid: string) => `cococorre.evento.rescate2.${uid}`;
 
 /** Etapa guardada (0..FINAL_STAGE) o -1 si aún no empieza. */
 export function loadStage(uid: string): number {
