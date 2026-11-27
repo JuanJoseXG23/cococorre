@@ -60,6 +60,34 @@ function heartPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: num
   ctx.closePath();
 }
 
+/** Pluma del gallinazo para recoger (evento): flota y brilla para verse de lejos. */
+function drawFeatherPickup(ctx: CanvasRenderingContext2D, cx: number, top: number, T: number, time: number) {
+  const bob = Math.sin(time * 3.2 + cx) * T * 0.07;
+  const cy = top + T * 0.36 + bob;
+  const glow = 0.3 + Math.max(0, Math.sin(time * 4.5)) * 0.25;
+  shadow(ctx, cx, top + T * 0.72, T * 0.2, T * 0.06);
+  ctx.fillStyle = `rgba(255, 216, 77, ${glow})`;
+  ctx.beginPath();
+  ctx.arc(cx, cy, T * 0.36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(0.5 + Math.sin(time * 2.4) * 0.18);
+  ctx.fillStyle = '#2b2630';
+  ctx.beginPath();
+  ctx.ellipse(0, -T * 0.03, T * 0.1, T * 0.26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#d9d2e0';
+  ctx.lineWidth = Math.max(1, T * 0.03);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -T * 0.26);
+  ctx.lineTo(0, T * 0.32);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.restore();
+}
+
 export function drawScene(ctx: CanvasRenderingContext2D, game: Game, v: View) {
   const { W, H, T, dpr } = v;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -101,6 +129,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, game: Game, v: View) {
     if (!lane) continue;
     const top = rowTop(r);
     drawLaneObjects(ctx, lane, top, v, game.time);
+    const featherCol = game.feathers.get(r);
+    if (featherCol !== undefined) drawFeatherPickup(ctx, sx(featherCol + 0.5), top, T, game.time);
     if (r === playerDrawRow) {
       const lift = p.hop >= 0 ? Math.sin(Math.PI * hopT) * T * 0.35 : 0;
       drawCoco(ctx, game, sx(p.x + game.bumpOffset), v.baseY - (visualRow - game.camRow) * T, T, lift);

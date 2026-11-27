@@ -52,7 +52,7 @@ export class LaneGenerator {
   /** Columnas con hojas del último río quieto (null si el carril anterior no lo era). */
   private stillCols: number[] | null = null;
   /** Columna que siempre queda libre de árboles para garantizar un camino. */
-  private pathCol = Math.floor(COLS / 2);
+  pathCol = Math.floor(COLS / 2);
 
   /**
    * @param projectedScore puntos estimados que tendrá la jugadora al llegar a una fila

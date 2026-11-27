@@ -7,7 +7,7 @@
  * no hace falta cambiar las reglas de Firestore.
  *
  * Etapas (unos 9 minutos en total):
- *   0  Carrera «Tras las plumas»      (motor de CoCoCorre con María Isabel)
+ *   0  Carrera «Tras las plumas»      (CoCoCorre con María Isabel: unos 100 pasos recogiendo 5 plumas)
  *   1  Acertijo «La nota del gallinazo» (mensaje cifrado)
  *   2  Acertijo «Los tres nidos»        (lógica: sólo un letrero dice la verdad)
  *   3  Acertijo «El candado del sendero» (código de 3 números)
@@ -19,8 +19,10 @@ export const EVENT_TITLE = 'Se han robado a Coco';
 export const STAGE_COUNT = 6;
 export const FINAL_STAGE = 6;
 
-/** Filas que hay que avanzar en cada carrera. */
+/** Filas de la carrera final (`nest`). `chase` ya no se usa: la primera carrera va por plumas. */
 export const RUN_GOALS = { chase: 30, nest: 34 } as const;
+/** Primera carrera: 5 plumas, una cada ~19 filas (unos 100 pasos en total). */
+export const FEATHER_GOAL = { total: 5, every: 19 } as const;
 /** Metros de la persecución en la ciudad zombi (unos 35 segundos). */
 export const CITY_GOAL_M = 420;
 

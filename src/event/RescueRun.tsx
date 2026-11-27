@@ -16,8 +16,11 @@ const CAUSES: Record<DeathCause, string> = {
 
 interface Props {
   title: string;
-  /** Filas que hay que avanzar para ganar. */
+  /** Filas que hay que avanzar para ganar (no se usa si hay `feathers`). */
   goal: number;
+  /** Si se indica, se gana al reunir estas plumas (una cada `featherEvery` filas). */
+  feathers?: number;
+  featherEvery?: number;
   /** Puntos extra de dificultad (0 = nivel 1). */
   difficulty: number;
   /** true = el gallinazo huye por delante y hay que alcanzarlo. */
@@ -31,14 +34,22 @@ interface Props {
  * No suma puntos ni corazones al perfil. Al chocar se reintenta de inmediato,
  * las veces que haga falta.
  */
-export function RescueRun({ title, goal, difficulty, chase, onWin, onExit }: Props) {
+export function RescueRun({ title, goal, feathers, featherEvery, difficulty, chase, onWin, onExit }: Props) {
   const { config } = useAuth();
   const [attempt, setAttempt] = useState(0);
+  // Las plumas ya recogidas se conservan al reintentar (no hay que empezar de cero).
+  const kept = useRef(0);
   return (
     <RunAttempt
       key={attempt}
       title={title}
       goal={goal}
+      feathers={feathers}
+      featherEvery={featherEvery}
+      startFeathers={kept.current}
+      onFeather={(n) => {
+        kept.current = n;
+      }}
       difficulty={difficulty}
       chase={chase}
       speed={Math.min(1, config.speedMultiplier || 1)}
@@ -49,15 +60,24 @@ export function RescueRun({ title, goal, difficulty, chase, onWin, onExit }: Pro
   );
 }
 
-function RunAttempt({ title, goal, difficulty, chase, speed, onWin, onExit, onRetry }: Props & { speed: number; onRetry: () => void }) {
+interface AttemptProps extends Props {
+  speed: number;
+  startFeathers: number;
+  onFeather: (n: number) => void;
+  onRetry: () => void;
+}
+
+function RunAttempt({ title, goal, feathers, featherEvery, startFeathers, onFeather, difficulty, chase, speed, onWin, onExit, onRetry }: AttemptProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [row, setRow] = useState(0);
+  const [plumas, setPlumas] = useState(startFeathers);
   const [failed, setFailed] = useState<DeathCause | null>(null);
   const [won, setWon] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
   const [showHint, setShowHint] = useState(true);
-  const latest = useRef({ onWin });
+  const latest = useRef({ onWin, onFeather });
   latest.current.onWin = onWin;
+  latest.current.onFeather = onFeather;
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -65,12 +85,17 @@ function RunAttempt({ title, goal, difficulty, chase, speed, onWin, onExit, onRe
     const game = new Game(canvas, {
       speedMultiplier: speed,
       skin: MARIA_ISABEL,
-      goalRow: goal,
+      goalRow: feathers ? undefined : goal,
+      feathers: feathers ? { total: feathers, every: featherEvery ?? 19, start: startFeathers } : undefined,
       difficultyOffset: difficulty,
       chaseTarget: chase,
       callbacks: {
         onScore: () => setShowHint(false),
         onRow: setRow,
+        onFeather: (n) => {
+          setPlumas(n);
+          latest.current.onFeather(n);
+        },
         onGoal: () => {
           setWon(true);
           // Un momento para ver los corazones antes de pasar a la pista.
@@ -116,7 +141,9 @@ function RunAttempt({ title, goal, difficulty, chase, speed, onWin, onExit, onRe
   };
 
   const left = Math.max(0, goal - row);
-  const pct = Math.min(100, Math.round((row / goal) * 100));
+  const pct = feathers
+    ? Math.min(100, Math.round((plumas / feathers) * 100))
+    : Math.min(100, Math.round((row / goal) * 100));
   const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
   return (
@@ -129,7 +156,11 @@ function RunAttempt({ title, goal, difficulty, chase, speed, onWin, onExit, onRe
             <div className="ev-track-fill" style={{ width: `${pct}%` }} />
             <span className="ev-track-goal" aria-hidden>🪶</span>
           </div>
-          <div className="ev-hud-left">{won ? (chase ? '¡Lo atrapaste!' : '¡Llegaste!') : left === 1 ? 'Falta 1 paso' : `Faltan ${left} pasos`}</div>
+          <div className="ev-hud-left">
+            {feathers
+              ? (won ? '¡Tienes todas las plumas!' : `Plumas: ${plumas} de ${feathers} · ${row} pasos`)
+              : won ? (chase ? '¡Lo atrapaste!' : '¡Llegaste!') : left === 1 ? 'Falta 1 paso' : `Faltan ${left} pasos`}
+          </div>
         </div>
         <div className="hud-actions">
           <button className="icon-btn" onClick={toggleMute} aria-label={muted ? 'Activar sonido' : 'Silenciar'}>
@@ -140,7 +171,9 @@ function RunAttempt({ title, goal, difficulty, chase, speed, onWin, onExit, onRe
       </div>
       {showHint && !failed && (
         <div className="hint">
-          {isTouch ? 'Toca para avanzar · desliza para ir a los lados o atrás' : 'Flechas o WASD para mover a María Isabel'}
+          {feathers
+            ? 'Sigue el rastro y recoge las plumas negras que brillan'
+            : isTouch ? 'Toca para avanzar · desliza para ir a los lados o atrás' : 'Flechas o WASD para mover a María Isabel'}
         </div>
       )}
       {failed && (
@@ -148,7 +181,11 @@ function RunAttempt({ title, goal, difficulty, chase, speed, onWin, onExit, onRe
           <div className="card center" style={{ width: '100%', maxWidth: 340 }}>
             <h2>¡Ay!</h2>
             <p className="muted">{CAUSES[failed]}</p>
-            <p style={{ marginTop: 0 }}>{chase ? '¡El gallinazo se escapa! Otra vez.' : 'Coco te necesita. ¡Otra vez!'}</p>
+            <p style={{ marginTop: 0 }}>
+              {feathers
+                ? `Conservas tus ${plumas} ${plumas === 1 ? 'pluma' : 'plumas'}. ¡Sigue el rastro!`
+                : chase ? '¡El gallinazo se escapa! Otra vez.' : 'Coco te necesita. ¡Otra vez!'}
+            </p>
             <div className="menu-buttons">
               <button className="btn big block cta" data-retry="1" onClick={onRetry} autoFocus>Reintentar</button>
               <button className="btn ghost block" onClick={onExit}>Salir</button>

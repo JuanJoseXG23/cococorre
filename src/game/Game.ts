@@ -18,8 +18,10 @@ export interface GameCallbacks {
   onGameOver: (result: GameResult) => void;
   /** Fila mas alta alcanzada (para barras de progreso). */
   onRow?: (maxRow: number) => void;
-  /** Se llama una vez al llegar a `goalRow`. */
+  /** Se llama una vez al ganar (llegar a `goalRow` o reunir todas las plumas). */
   onGoal?: () => void;
+  /** Se llama al recoger una pluma (con el total reunido). */
+  onFeather?: (collected: number) => void;
 }
 
 export interface GameOptions {
@@ -30,6 +32,12 @@ export interface GameOptions {
   goalRow?: number;
   /** Puntos extra para el calculo de dificultad (empezar en un nivel mas alto). */
   difficultyOffset?: number;
+  /**
+   * Modo evento: en vez de una fila meta, se gana al reunir `total` plumas.
+   * Aparece una cada `every` filas, siempre sobre el camino libre del pasto
+   * (si se deja pasar una, mas adelante sale otra). `start` = ya reunidas.
+   */
+  feathers?: { total: number; every: number; start?: number };
   /** Modo evento: el gallinazo huye por delante y se le atrapa en `goalRow`. */
   chaseTarget?: boolean;
 }
@@ -96,6 +104,10 @@ export class Game {
   won = false;
   /** Fila donde vuela el gallinazo perseguido (null si no hay persecucion). */
   targetRow: number | null = null;
+  /** Plumas en el mapa: fila -> columna (modo evento). */
+  readonly feathers = new Map<number, number>();
+  feathersCollected = 0;
+  private nextFeatherRow = 0;
   started = false;
 
   private ctx: CanvasRenderingContext2D;
@@ -117,6 +129,10 @@ export class Game {
     this.ctx = ctx;
     this.generator = new LaneGenerator(opts.speedMultiplier, (row) => row + this.hearts * HEART_BONUS + (opts.difficultyOffset ?? 0));
     if (opts.chaseTarget && opts.goalRow !== undefined) this.targetRow = Math.min(opts.goalRow, 6);
+    if (opts.feathers) {
+      this.feathersCollected = opts.feathers.start ?? 0;
+      this.nextFeatherRow = opts.feathers.every;
+    }
     this.ensureLanes();
     this.detachInput = attachInput(canvas, (d) => this.move(d));
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -208,6 +224,14 @@ export class Game {
     if (!l) {
       l = this.generator.create(row);
       this.lanes.set(row, l);
+      const fo = this.opts.feathers;
+      if (fo && l.type === 'grass' && row >= this.nextFeatherRow) {
+        // Sobre el camino que el generador garantiza libre: siempre se puede alcanzar.
+        const col = this.generator.pathCol;
+        l.hearts.delete(col);
+        this.feathers.set(row, col);
+        this.nextFeatherRow = row + fo.every;
+      }
     }
     return l;
   }
@@ -221,7 +245,10 @@ export class Game {
     for (; r <= top; r++) this.lane(r);
     const minRow = Math.floor(this.camRow) - rowsBelow;
     for (const key of this.lanes.keys()) {
-      if (key < minRow) this.lanes.delete(key);
+      if (key < minRow) {
+        this.lanes.delete(key);
+        this.feathers.delete(key);
+      }
     }
     // Filas detrás del inicio: pasto decorativo.
     for (let b = minRow; b < 0; b++) if (!this.lanes.has(b)) this.lanes.set(b, this.generator.create(b));
@@ -361,7 +388,19 @@ export class Game {
       this.opts.callbacks.onHeart?.(this.hearts);
       this.updateScore();
     }
-    if (this.opts.goalRow !== undefined && p.row >= this.opts.goalRow && !this.won) {
+    const fo = this.opts.feathers;
+    if (fo && this.feathers.get(p.row) === p.x) {
+      this.feathers.delete(p.row);
+      this.feathersCollected++;
+      sfx.heart();
+      this.spawn(p.x + 0.5, p.row, 10, 'spark', '#ffd54f');
+      // Como los corazones: recoger una pluma empuja la ola hacia atras.
+      this.chaseRow -= 1.5;
+      this.opts.callbacks.onFeather?.(this.feathersCollected);
+    }
+    const reachedGoal = this.opts.goalRow !== undefined && p.row >= this.opts.goalRow;
+    const allFeathers = fo !== undefined && this.feathersCollected >= fo.total;
+    if ((reachedGoal || allFeathers) && !this.won) {
       this.won = true;
       this.queued = null;
       sfx.milestone();

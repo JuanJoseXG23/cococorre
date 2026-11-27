@@ -11,7 +11,7 @@ import { Cutscene } from './Cutscene';
 import { RescueRun } from './RescueRun';
 import { JockoRun } from './JockoRun';
 import { CipherPuzzle, LockPuzzle, NestsPuzzle } from './puzzles';
-import { CITY_GOAL_M, CLUES, EVENT_TITLE, FINAL_STAGE, RUN_GOALS, STAGE_COUNT, loadStage, resetEvent, saveStage } from './eventState';
+import { CITY_GOAL_M, CLUES, EVENT_TITLE, FEATHER_GOAL, FINAL_STAGE, RUN_GOALS, STAGE_COUNT, loadStage, resetEvent, saveStage } from './eventState';
 
 type View = 'intro' | 'play' | 'clue' | 'final';
 
@@ -19,7 +19,7 @@ const STAGE_NAMES = ['Tras las plumas', 'La nota del gallinazo', 'Los tres nidos
 
 /** Lo que se cuenta al encontrar cada trozo de la tarjeta (tras las etapas 0 a 3). */
 const CLUE_STORY = [
-  'Al final del rastro de plumas hay un trozo de tarjeta rota. El gallinazo debió romperla al escapar… Y junto a él, un papelito arrugado.',
+  'Con la quinta pluma aparece algo más: un trozo de tarjeta rota. El gallinazo debió romperla al escapar… Y junto a él, un papelito arrugado.',
   '¡La nota decía la verdad! Allá a lo lejos se ve el árbol más alto. Pegado a la nota venía otro trozo de la tarjeta.',
   '¡Ahí estaba la llave! Y debajo de ella, escondido entre las ramitas, otro trozo de la tarjeta.',
   '¡Clac! El candado se abre y de adentro cae el último trozo. El gallinazo te vio y salió volando con Coco… ¡directo a la ciudad de los perritos zombis! Pero ahí vive un amigo: Jocko. Su jauría va a correr por ti.',
@@ -91,6 +91,8 @@ export function EventScreen({ nav, onDone }: { nav: Nav; onDone: () => void }) {
         key={stage}
         title={STAGE_NAMES[stage]}
         goal={stage === 0 ? RUN_GOALS.chase : RUN_GOALS.nest}
+        feathers={stage === 0 ? FEATHER_GOAL.total : undefined}
+        featherEvery={FEATHER_GOAL.every}
         difficulty={stage === 0 ? 0 : 90}
         chase={stage === 5}
         onWin={solved}
