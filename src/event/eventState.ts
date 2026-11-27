@@ -23,8 +23,8 @@ export const FINAL_STAGE = 6;
 export const RUN_GOALS = { chase: 30, nest: 34 } as const;
 /** Primera carrera: 5 plumas, una cada ~19 filas (unos 100 pasos en total). */
 export const FEATHER_GOAL = { total: 5, every: 19 } as const;
-/** Metros de la persecución en la ciudad zombi (unos 35 segundos). */
-export const CITY_GOAL_M = 420;
+/** Metros de la persecución en la ciudad zombi (unos 50 segundos). */
+export const CITY_GOAL_M = 600;
 
 export interface Clue {
   icon: string;
